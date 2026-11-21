@@ -1,7 +1,9 @@
 # FreelanceHub bakeoff post-mortem
 
-**Author:** Nathan Escujuri and team  
-**Date:** November 21, 2026  
+**Author:** Nathan Escujuri and team
+
+**Date:** November 21, 2026
+
 **Decision:** retain SvelteKit/Svelte for the capstone. The measurements support its performance/resource trade-off; they do not establish a highest final weighted score or a developer-speed winner.
 
 ## Phase 1 — The tale of the tape

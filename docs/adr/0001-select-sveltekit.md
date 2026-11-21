@@ -1,8 +1,11 @@
 # ADR 0001 — Select SvelteKit for FreelanceHub
 
-**Project Name:** FreelanceHub  
-**Decision Title:** Select SvelteKit and Svelte for the capstone web application  
-**Status:** Accepted  
+**Project Name:** FreelanceHub
+
+**Decision Title:** Select SvelteKit and Svelte for the capstone web application
+
+**Status:** Accepted
+
 **Date:** 2026-11-21
 
 ## 1. Context
