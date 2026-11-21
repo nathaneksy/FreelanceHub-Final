@@ -56,6 +56,8 @@ GitHub's required-review/check settings are configured in the remote repository,
 
 ## Next work
 
+The framework decision and bakeoff evidence are documented in [ADR 0001](docs/adr/0001-select-sveltekit.md), the [post-mortem](docs/POST_MORTEM.md), and the [color-coded comparison workbook](docs/FreelanceHub_Bakeoff_Comparison.xlsx). The framework selection is accepted; the database and identity provider decisions remain open.
+
 1. Agree on provider, schema, migrations, and shared domain types.
 2. Implement authentication, secure sessions, and invitations.
 3. Replace preview loading with authorized repository calls, then implement mutations and permission tests.

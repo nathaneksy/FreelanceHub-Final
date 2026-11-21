@@ -1,0 +1,50 @@
+[
+  {
+    "round": "3",
+    "runs": [
+      {
+        "score": 100,
+        "lcp_s": 1.5378408,
+        "tbt_ms": 0,
+        "cls": 0,
+        "speed_index_s": 1.5378408,
+        "js_kib": 0,
+        "css_kib": 10.6875
+      },
+      {
+        "score": 100,
+        "lcp_s": 1.5372271,
+        "tbt_ms": 0,
+        "cls": 0,
+        "speed_index_s": 1.5372271,
+        "js_kib": 0,
+        "css_kib": 10.6875
+      },
+      {
+        "score": 100,
+        "lcp_s": 1.5366046,
+        "tbt_ms": 0,
+        "cls": 0,
+        "speed_index_s": 1.5366046,
+        "js_kib": 0,
+        "css_kib": 10.6875
+      }
+    ],
+    "ttfb_samples_ms": [
+      6.699999809265137, 7.100000381469727, 9.100000381469727, 6, 6.5,
+      4.699999809265137, 7, 7.199999809265137, 6.59999942779541, 4.5
+    ],
+    "ttfb_ms": 6.649999618530273,
+    "medians": {
+      "score": 100,
+      "lcp_s": 1.5372271,
+      "tbt_ms": 0,
+      "cls": 0,
+      "speed_index_s": 1.5372271,
+      "js_kib": 0,
+      "css_kib": 10.6875
+    },
+    "lighthouse_version": "13.6.0",
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36"
+  }
+]
