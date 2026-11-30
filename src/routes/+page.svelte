@@ -1,90 +1,176 @@
 <script>
-  import ProjectDetails from "../lib/views/ProjectDetails.svelte";
-  import ClientsView from "../lib/views/ClientsView.svelte";
-  import ProfileView from "../lib/views/ProfileView.svelte";
-  import DashboardView from "../lib/views/DashboardView.svelte";
+  import FreelancerRequest from "../lib/FreelancerRequest.svelte";
+
   let { data, form } = $props();
-  let u = $derived(data.user),
-    owner = $derived(data.owner),
-    view = $derived(data.view),
-    p = $derived(data.project);
-  let active = $derived(
-    data.projects.filter((p) => !p.archived && !p.client_archived),
-  );
-  let links = $derived([
-    ["overview", "Overview"],
-    ["projects", "Projects"],
-    ...(owner ? [["clients", "Clients"]] : []),
-    ["settings", "Settings"],
-  ]);
 </script>
 
-<div class="workspace">
-  <aside>
-    <a href="/" class="brand"
-      >f<span>FreelanceHub<small>ROOM TO DO YOUR BEST WORK</small></span></a
-    ><span class="nav-label">WORKSPACE</span>
-    <nav>
-      {#each links as [key, label]}<a
-          class:active={!p && view === key}
-          href={"/?view=" + key + (owner ? "" : "&role=client")}
-          >{label}{#if key === "projects"}<b>{active.length}</b>{/if}</a
-        >{/each}
-    </nav>
-    <div class="sidebar-note">
-      <span>✳</span><strong>Good things take focus.</strong>
-      <p>Keep your work moving, one small step at a time.</p>
-    </div>
-    <div class="account">
-      <span class="avatar">{u.name[0].toUpperCase()}</span>
-      <div>
-        <strong>{u.name}</strong><small
-          >{owner ? "Freelancer workspace" : "Client workspace"}</small
-        >
-      </div>
-    </div>
-    <form method="GET" action="/login">
-      <button class="text-button">Accounts ↗</button>
-    </form>
-  </aside>
-  <div class="main">
-    <header>
-      <span
-        >Workspace <span class="muted"
-          >/ {p ? "Projects" : view[0].toUpperCase() + view.slice(1)}</span
-        ></span
-      ><span class="header-right"
-        ><i class="dot"></i>{owner
-          ? "Independent, together"
-          : "Your client portal"}<span class="avatar small"
-          >{u.name[0].toUpperCase()}</span
-        ></span
-      >
-    </header>
-    <main class="content">
-      <section class="preview-notice" aria-label="Read-only preview">
-        <strong>Read-only team preview</strong>
-        <p>
-          Fictional sample data. Accounts and saving are unavailable until the
-          backend is connected.
-        </p>
-        <a href={owner ? "/?role=client" : "/"}
-          >{owner ? "Preview as client" : "Preview as freelancer"}</a
-        >
-      </section>
-      {#if form?.error}<p role="alert" class="alert">{form.error}</p>{/if}
-      {#if p}<ProjectDetails
-          {data}
-        />{:else if view === "clients" && owner}<ClientsView
-          {data}
-        />{:else if view === "settings"}<ProfileView
-          {data}
-        />{:else}<DashboardView {data} />{/if}
+<svelte:head>
+  <title>FreelanceHub | A shared workspace for freelance projects</title>
+</svelte:head>
 
-      <footer>
-        FreelanceHub<span>A little more organized. A lot more possible.</span
-        ><small>TEAM PREVIEW</small>
-      </footer>
-    </main>
+<header class="home-header">
+  <a class="brand" href="/">
+    <span class="brand-mark" aria-hidden="true">f</span>
+    <span>FreelanceHub</span>
+  </a>
+</header>
+
+<main class="home">
+  <section class="intro" aria-labelledby="intro-heading">
+    <h1 id="intro-heading">Work together from kickoff to delivery.</h1>
+    <p>
+      FreelanceHub gives clients and freelance developers one workspace for
+      project tasks, progress, and conversations.
+    </p>
+    <div class="home-actions">
+      <a class="button" href="/register">Create an account</a>
+      <a class="button secondary" href="/login">Log in</a>
+      <a class="demo-link" href="/demo">View demo</a>
+    </div>
+  </section>
+
+  <div class="roles">
+    <section>
+      <h2>For clients</h2>
+      <p>
+        Follow project progress, review shared tasks, and discuss updates with
+        your developer.
+      </p>
+      <a class="request-link" href="#freelancer-request">Request a freelancer</a
+      >
+    </section>
+    <section>
+      <h2>For developers</h2>
+      <p>
+        Organize clients and projects, manage tasks and deadlines, and share
+        updates with clients.
+      </p>
+    </section>
   </div>
-</div>
+
+  <FreelancerRequest
+    signedIn={data.signedIn}
+    submissionId={data.submissionId}
+    freelancers={data.freelancers}
+    result={form}
+  />
+</main>
+
+<style>
+  .home-header {
+    height: auto;
+    padding: 1.125rem max(1rem, calc((100% - 70rem) / 2));
+  }
+
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.5rem;
+    background: var(--green);
+    color: white;
+    font-size: 1.5rem;
+    letter-spacing: 0;
+  }
+
+  .home {
+    width: min(70rem, calc(100% - 2rem));
+    margin-inline: auto;
+    padding-block: clamp(1rem, 4vw, 3.5rem) 3rem;
+  }
+
+  .intro {
+    padding: clamp(1.25rem, 6vw, 4.5rem);
+    border-radius: 1.25rem;
+    background: #d9e1ca;
+  }
+
+  h1 {
+    max-width: 13ch;
+    margin: 0;
+    font-size: clamp(2.125rem, 6vw, 4.5rem);
+    line-height: 1.08;
+  }
+
+  p {
+    margin: 0;
+    color: #42564c;
+    font-size: 1rem;
+  }
+
+  .intro p {
+    max-width: 48ch;
+    margin-block: 1.25rem 1.75rem;
+    font-size: clamp(1rem, 2vw, 1.25rem);
+  }
+
+  .home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .home-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.625rem 1rem;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .secondary {
+    border: 1px solid var(--green);
+    background: transparent;
+    color: var(--green);
+  }
+
+  .secondary:hover {
+    background: #dce8cf;
+  }
+
+  .demo-link {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .roles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .roles section {
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: white;
+  }
+
+  .roles h2 {
+    margin-bottom: 0.5rem;
+    font-size: 1.25rem;
+  }
+
+  .roles p {
+    max-width: 44ch;
+  }
+
+  .request-link {
+    display: inline-block;
+    margin-top: 0.75rem;
+    font-size: 1rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (max-width: 36rem) {
+    .roles {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
