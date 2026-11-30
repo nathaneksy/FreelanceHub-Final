@@ -1,4 +1,9 @@
 <script>
+  import {
+    requestAccountUrl,
+    requestDraftUrl,
+  } from "../../lib/request-flow.js";
+
   let { data, form } = $props();
 </script>
 
@@ -11,15 +16,51 @@
     <p>Clients, projects, and conversations in one calm workspace.</p>
   </section>
   <section class="auth-form">
-    <span class="eyebrow">TEAM DEVELOPMENT PREVIEW</span>
-    <h2>Accounts are coming next.</h2>
-    <p>{data.message}</p>
-    {#if form?.error}<p role="alert" class="alert">{form.error}</p>{/if}
-    <p>
-      This preview contains fictional information. It does not create accounts
-      or save changes.
-    </p>
-    <a class="button" href="/">Preview freelancer workspace</a>
-    <p><a href="/?role=client">Preview client workspace</a></p>
+    {#if data.accountsAvailable}
+      <h2>Log in</h2>
+      {#if form?.error}<p role="alert" class="alert">{form.error}</p>{/if}
+      <form method="POST">
+        <label
+          >Email <input
+            type="email"
+            name="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+          /></label
+        >
+        <label
+          >Password <input
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            maxlength="1024"
+            required
+          /></label
+        >
+        <button type="submit">Log in</button>
+      </form>
+      <p>
+        <a
+          href={data.returningToRequest
+            ? requestAccountUrl("/register")
+            : "/register"}>Create a client account</a
+        >
+      </p>
+    {:else}
+      <span class="eyebrow">TEAM DEVELOPMENT PREVIEW</span>
+      <h2>Accounts are coming next.</h2>
+      <p>{data.message}</p>
+      {#if form?.error}<p role="alert" class="alert">{form.error}</p>{/if}
+      <p>
+        This preview contains fictional information. It does not create accounts
+        or save changes.
+      </p>
+      <a class="button" href="/demo">Preview freelancer workspace</a>
+      <p><a href="/demo?role=client">Preview client workspace</a></p>
+    {/if}
+    {#if data.returningToRequest}
+      <p><a href={requestDraftUrl}>Back to your request draft</a></p>
+    {/if}
   </section>
 </main>

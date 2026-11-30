@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. No database account, seed command, or credentials are needed. Use the banner to switch freelancer/client preview. The original project requirements are in `docs/PROJECT_SPECIFICATION.docx`.
+Open http://127.0.0.1:5173 and choose **View demo** to explore the sample workspace at `/demo`. Use the banner to switch between freelancer and client views. No database account, seed command, or credentials are needed. The original project requirements are in `docs/PROJECT_SPECIFICATION.docx`.
 
 Optional local settings: copy `.env.example` to `.env`. Provider credentials will be added later; do not commit real environment files. `APP_ORIGIN` is an optional **build-time** canonical origin for SvelteKit 3; leave it unset locally. `PORT`/`HOST` configure the Node adapter at runtime. Keep CSRF origin protection enabled.
 
@@ -34,17 +34,18 @@ Production: `npm run build`, then `npm start`. For browser QA, build with `APP_O
 
 ## Where to work
 
-| Area                           | Files                                                                            |
-| ------------------------------ | -------------------------------------------------------------------------------- |
-| Shared shell/navigation        | `src/routes/+page.svelte`, `src/routes/+layout.svelte`, `src/app.css`            |
-| Dashboard/projects list        | `src/lib/views/DashboardView.svelte`                                             |
-| Client management view         | `src/lib/views/ClientsView.svelte`                                               |
-| Tasks/messages/project details | `src/lib/views/ProjectDetails.svelte`                                            |
-| Profile view                   | `src/lib/views/ProfileView.svelte`                                               |
-| Shared form components         | `src/lib/Action.svelte`, `Field.svelte`, `ProjectForm.svelte`, `WorkForm.svelte` |
-| Server loads/actions           | `src/routes/+page.server.js`, `src/routes/login/+page.server.js`                 |
-| Backend handoff                | `src/lib/server/backend.js`, `contracts.ts`, `docs/BACKEND_INTEGRATION.md`       |
-| Temporary sample data          | `src/lib/server/preview.js`                                                      |
+| Area                             | Files                                                                            |
+| -------------------------------- | -------------------------------------------------------------------------------- |
+| Public homepage                  | `src/routes/+page.svelte`                                                        |
+| Demo workspace and shared layout | `src/routes/demo/+page.svelte`, `src/routes/+layout.svelte`, `src/app.css`       |
+| Dashboard/projects list          | `src/lib/views/DashboardView.svelte`                                             |
+| Client management view           | `src/lib/views/ClientsView.svelte`                                               |
+| Tasks/messages/project details   | `src/lib/views/ProjectDetails.svelte`                                            |
+| Profile view                     | `src/lib/views/ProfileView.svelte`                                               |
+| Shared form components           | `src/lib/Action.svelte`, `Field.svelte`, `ProjectForm.svelte`, `WorkForm.svelte` |
+| Server loads/actions             | `src/routes/demo/+page.server.js`, `src/routes/login/+page.server.js`            |
+| Backend handoff                  | `src/lib/server/backend.js`, `contracts.ts`, `docs/BACKEND_INTEGRATION.md`       |
+| Temporary sample data            | `src/lib/server/preview.js`                                                      |
 
 Forms remain disabled through the shared `Action` component. Server actions reject writes independently of the UI. `/api/health` reports application liveness and explicitly marks the database/authentication as not configured; it is not a database-readiness assertion.
 

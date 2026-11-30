@@ -1,14 +1,51 @@
-import { fail } from "@sveltejs/kit";
+import { fail, redirect } from "@sveltejs/kit";
+import { accountDestination, requestDraftUrl } from "../../lib/request-flow.js";
 import {
   backendUnavailableMessage,
   unavailableAction,
 } from "../../lib/server/backend.js";
-export function load() {
-  return { message: backendUnavailableMessage };
+export function load({ locals, url }) {
+  const returnTo = url.searchParams.get("returnTo");
+  if (locals.user)
+    redirect(303, accountDestination(returnTo, locals.user.role));
+
+  return {
+    message: backendUnavailableMessage,
+    accountsAvailable: Boolean(locals.accountAuth),
+    returningToRequest: returnTo === requestDraftUrl,
+  };
 }
 export const actions = {
-  default: () => {
-    const result = unavailableAction();
-    return fail(result.status, result.data);
+  default: async ({ locals, request, url }) => {
+    if (!locals.accountAuth) {
+      const result = unavailableAction();
+      return fail(result.status, result.data);
+    }
+
+    const fields = await request.formData();
+    const email = fields.get("email");
+    const password = fields.get("password");
+    if (
+      typeof email !== "string" ||
+      !email.trim() ||
+      email.length > 254 ||
+      typeof password !== "string" ||
+      !password ||
+      password.length > 1024
+    ) {
+      return fail(400, { error: "Enter your email and password." });
+    }
+
+    const account = await locals.accountAuth.signIn({
+      email: email.trim(),
+      password,
+    });
+    if (!account)
+      return fail(401, { error: "Email or password is incorrect." });
+
+    redirect(
+      303,
+      accountDestination(url.searchParams.get("returnTo"), account.role),
+    );
   },
 };

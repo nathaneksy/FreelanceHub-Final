@@ -21,7 +21,7 @@
   );
 </script>
 
-<a class="back" href={"/?view=projects" + (owner ? "" : "&role=client")}
+<a class="back" href={"/demo?view=projects" + (owner ? "" : "&role=client")}
   >← All projects</a
 >
 <div class="page-heading">
