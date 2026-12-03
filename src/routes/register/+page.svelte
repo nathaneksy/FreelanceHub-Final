@@ -1,10 +1,12 @@
 <script>
+  import { enhance } from "$app/forms";
   import {
     requestAccountUrl,
     requestDraftUrl,
   } from "../../lib/request-flow.js";
 
   let { data, form } = $props();
+  let submitting = $state(false);
 </script>
 
 <svelte:head>
@@ -26,33 +28,60 @@
     {:else if form?.confirmationRequired}
       <h2>Check your email</h2>
       <p>
-        Confirm your account, then log in from this tab to continue your
-        request.
+        Confirm your account using the link in your email, then log in from this
+        tab to continue to your workspace or saved request.
       </p>
     {:else}
       <h2>Your account details</h2>
       {#if form?.error}<p class="alert" role="alert">{form.error}</p>{/if}
-      <form method="POST">
+      <form
+        method="POST"
+        aria-busy={submitting}
+        use:enhance={() => {
+          submitting = true;
+          return async ({ update }) => {
+            try {
+              await update({ reset: false });
+            } finally {
+              submitting = false;
+            }
+          };
+        }}
+      >
         <label
           >Name <input
             name="name"
+            value={form?.values?.name ?? ""}
+            aria-invalid={form?.errors?.name ? "true" : undefined}
+            aria-describedby={form?.errors?.name ? "name-error" : undefined}
             autocomplete="name"
             maxlength="100"
             required
           /></label
         >
+        {#if form?.errors?.name}<p id="name-error" class="field-error">
+            {form.errors.name}
+          </p>{/if}
         <label
           >Email <input
             name="email"
+            value={form?.values?.email ?? ""}
+            aria-invalid={form?.errors?.email ? "true" : undefined}
+            aria-describedby={form?.errors?.email ? "email-error" : undefined}
             type="email"
             autocomplete="email"
             maxlength="254"
             required
           /></label
         >
+        {#if form?.errors?.email}<p id="email-error" class="field-error">
+            {form.errors.email}
+          </p>{/if}
         <label
           >Password <input
             name="password"
+            aria-invalid={form?.errors?.password ? "true" : undefined}
+            aria-describedby="password-help password-error"
             type="password"
             autocomplete="new-password"
             minlength="8"
@@ -60,7 +89,15 @@
             required
           /></label
         >
-        <button type="submit">Create an account</button>
+        <p id="password-help">
+          Use at least 8 characters. This form creates a client account.
+        </p>
+        <p id="password-error" class="field-error">
+          {form?.errors?.password ?? ""}
+        </p>
+        <button type="submit" disabled={submitting}
+          >{submitting ? "Creating account…" : "Create an account"}</button
+        >
       </form>
     {/if}
     <p>
@@ -73,3 +110,13 @@
     {/if}
   </section>
 </main>
+
+<style>
+  .field-error {
+    color: #a12622;
+    margin-top: -0.5rem;
+  }
+  #password-help {
+    font-size: 0.875rem;
+  }
+</style>
