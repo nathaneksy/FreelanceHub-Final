@@ -186,3 +186,27 @@ test("preview is transparent, read-only, role-filtered, and responsive", async (
   });
   expect(login.status()).toBe(503);
 });
+
+test("registration stays unavailable until auth is connected, including forged roles", async ({
+  page,
+  baseURL,
+}) => {
+  await page.goto("/register?role=developer");
+  await expect(
+    page.getByRole("heading", { name: "Registration is coming next." }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Create an account" }),
+  ).toHaveCount(0);
+  const response = await page.request.post("/register", {
+    headers: { Origin: baseURL },
+    form: {
+      name: "Test Client",
+      email: "client@example.com",
+      password: "not-a-real-password",
+      role: "developer",
+    },
+  });
+  expect(response.status()).toBe(503);
+  expect(await response.text()).not.toContain("not-a-real-password");
+});
