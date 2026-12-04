@@ -1,17 +1,26 @@
+// src/routes/+page.server.js
 import { error, fail, redirect } from "@sveltejs/kit";
-import { previewWorkspace } from "../lib/server/preview.js";
-import { unavailableAction } from "../lib/server/backend.js";
-export function load({ url }) {
-  const data = previewWorkspace(url.searchParams);
-  if (url.searchParams.has("project") && !data.project)
+import { loadWorkspace, handleMutation } from "../lib/server/backend.js";
+
+export function load({ url, locals }) {
+  const data = loadWorkspace(url.searchParams, locals.user);
+  if (url.searchParams.has("project") && !data.project) {
     error(404, "Project unavailable");
+  }
   return data;
 }
-function backendUnavailable() {
-  const result = unavailableAction();
-  return fail(result.status, result.data);
-}
+
 export const actions = {
-  mutate: backendUnavailable,
-  logout: () => redirect(303, "/login"),
+  mutate: async ({ request, locals }) => {
+    const formData = await request.formData();
+    const result = handleMutation(formData, locals.user);
+    if (result.status >= 400) {
+      return fail(result.status, result.data);
+    }
+    return result.data;
+  },
+  logout: ({ cookies }) => {
+    cookies.delete("fh_session", { path: "/" });
+    redirect(303, "/login");
+  },
 };

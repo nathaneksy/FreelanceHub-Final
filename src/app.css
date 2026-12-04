@@ -7,7 +7,7 @@
   --paper: #f8f9f5;
   --lime: #dfedb2;
 }
-* {
+*, *::before, *::after {
   box-sizing: border-box;
 }
 body {
