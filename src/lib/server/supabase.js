@@ -1,11 +1,18 @@
 import { createServerClient } from "@supabase/ssr";
 import { createHash } from "node:crypto";
+import { SignupError, signupDiagnostic } from "./signup-errors.js";
 export function configured(settings) {
   return Boolean(
     settings.PUBLIC_SUPABASE_URL && settings.PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   );
 }
 export function makeClient(event, settings) {
+  const projectUrl = new URL(settings.PUBLIC_SUPABASE_URL);
+  if (projectUrl.pathname !== "/" || projectUrl.search || projectUrl.hash) {
+    throw new Error(
+      "SUPABASE_URL must be the project base URL without /rest/v1, /auth/v1, query parameters, or a fragment.",
+    );
+  }
   return createServerClient(
     settings.PUBLIC_SUPABASE_URL,
     settings.PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -53,7 +60,15 @@ export function accountProvider(client, origin, cookies) {
         emailRedirectTo: origin + "/auth/callback",
       },
     });
-    if (error) return "rejected";
+    if (error) {
+      const failure = new SignupError(error.code);
+      // Do not log provider messages, credentials, email addresses, or tokens.
+      console.warn("Supabase signup failed", {
+        ...signupDiagnostic(error),
+        appStatus: failure.status,
+      });
+      throw failure;
+    }
     cookies?.set(
       "fh_auth_return_to",
       input.returnTo === "/#freelancer-request" ? input.returnTo : "/workspace",

@@ -1,6 +1,7 @@
 import { fail, redirect } from "@sveltejs/kit";
 import { accountDestination, requestDraftUrl } from "../../lib/request-flow.js";
 import { unavailableAction } from "../../lib/server/backend.js";
+import { SignupError } from "../../lib/server/signup-errors.js";
 
 export function load({ locals, url }) {
   const returnTo = url.searchParams.get("returnTo");
@@ -53,12 +54,19 @@ export const actions = {
         : locals.accountAuth.registerClient;
     if (!register)
       return fail(503, { error: "This account type is unavailable." });
-    const outcome = await register({
-      name: name.trim(),
-      email: email.trim(),
-      password,
-      returnTo: destination,
-    });
+    let outcome;
+    try {
+      outcome = await register({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        returnTo: destination,
+      });
+    } catch (error) {
+      if (error instanceof SignupError)
+        return fail(error.status, { error: error.message });
+      throw error;
+    }
     if (outcome === "confirmation-required")
       return { confirmationRequired: true };
     if (outcome !== "signed-in")

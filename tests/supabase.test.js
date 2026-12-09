@@ -4,8 +4,22 @@ import {
   verifiedAccount,
   accountProvider,
   configured,
+  makeClient,
 } from "../src/lib/server/supabase.js";
 import { mutateProject } from "../src/lib/server/projects.js";
+test("Supabase client rejects API endpoint URLs before making requests", () => {
+  assert.throws(
+    () =>
+      makeClient(
+        {},
+        {
+          PUBLIC_SUPABASE_URL: "https://project.supabase.co/rest/v1/",
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-key",
+        },
+      ),
+    /project base URL/,
+  );
+});
 test("verified identity uses Auth verification and database role rather than editable metadata", async () => {
   const profile = { id: "verified", name: "Client", role: "client" };
   const q = {

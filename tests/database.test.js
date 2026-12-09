@@ -51,6 +51,29 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
       "insert into public.tasks(project_id,title,visible) values($1,'Public',true),($1,'Internal',false)",
       [project],
     );
+    await as(owner);
+    await db.exec("begin");
+    const created = await db.query(
+      "insert into public.projects(owner_id,client_id,name,description,status,progress,deadline) values($1,$2,'Created through workspace','','Planning',0,null) returning id",
+      [owner, contact],
+    );
+    assert.equal(created.rows.length, 1);
+    await db.exec("rollback");
+    await as(other);
+    await assert.rejects(
+      db.query(
+        "insert into public.projects(owner_id,client_id,name) values($1,$2,'Foreign client') returning id",
+        [other, contact],
+      ),
+      (error) => error.code === "42501",
+    );
+    await assert.rejects(
+      db.query(
+        "insert into public.projects(owner_id,client_id,name) values($1,$2,'Forged owner') returning id",
+        [owner, contact],
+      ),
+      (error) => error.code === "42501",
+    );
     await as(client);
     assert.deepEqual(
       (await db.query("select title from public.tasks")).rows.map(
