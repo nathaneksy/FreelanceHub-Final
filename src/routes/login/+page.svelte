@@ -44,7 +44,7 @@
         <a
           href={data.returningToRequest
             ? requestAccountUrl("/register")
-            : "/register"}>Create a client account</a
+            : "/register"}>Create an account</a
         >
       </p>
     {:else}

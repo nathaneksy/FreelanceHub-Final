@@ -1,4 +1,5 @@
 <script>
+  import { page } from "$app/state";
   import ProjectForm from "../ProjectForm.svelte";
   let { data } = $props();
   let u = $derived(data.user),
@@ -37,8 +38,9 @@
         : "Your projects, progress, and conversations, together."}
     </p>
   </div>
-  {#if owner}<a class="button" href="/demo?view=projects#new-project"
-      >＋ New project</a
+  {#if owner}<a
+      class="button"
+      href={page.url.pathname + "?view=projects#new-project"}>＋ New project</a
     >{/if}
 </div>
 {#if view === "overview"}<div class="stats">
@@ -89,14 +91,19 @@
       </p>
     </div>
     {#if view === "overview"}<a
-        href={"/demo?view=projects" + (owner ? "" : "&role=client")}
+        href={page.url.pathname +
+          "?view=projects" +
+          (data.isPreview && !owner ? "&role=client" : "")}
         >View all projects ↗</a
       >{/if}
   </div>
   <div class="project-list">
     {#each view === "projects" ? projects : active.slice(0, 5) as p, i}<a
         class="project-row"
-        href={"/demo?project=" + p.id + (owner ? "" : "&role=client")}
+        href={page.url.pathname +
+          "?project=" +
+          p.id +
+          (data.isPreview && !owner ? "&role=client" : "")}
         ><span class={"project-icon color-" + (i % 3)}>{p.name[0]}</span>
         <div class="project-name">
           <strong>{p.name}</strong><small>{p.client_name}</small>
@@ -121,13 +128,16 @@
           ? "Add a client, then create your first project."
           : "Your freelancer’s projects will appear here once assigned."}
       </p>
-      {#if owner}<a href="/demo?view=clients">Add your first client ↗</a>{/if}
+      {#if owner}<a href={page.url.pathname + "?view=clients"}
+          >Add your first client ↗</a
+        >{/if}
     </div>{/if}
 </section>
 {#if owner && view === "projects"}<section class="panel" id="new-project">
     <span class="eyebrow">SOMETHING NEW STARTS HERE</span>
     <h2>Create a project</h2>
     {#if clients.some((c) => !c.archived)}<ProjectForm {clients} />{:else}<p>
-        <a href="/demo?view=clients">Add a client</a> before creating a project.
+        <a href={page.url.pathname + "?view=clients"}>Add a client</a> before creating
+        a project.
       </p>{/if}
   </section>{/if}

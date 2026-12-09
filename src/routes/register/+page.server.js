@@ -1,6 +1,7 @@
 import { fail, redirect } from "@sveltejs/kit";
 import { accountDestination, requestDraftUrl } from "../../lib/request-flow.js";
 import { unavailableAction } from "../../lib/server/backend.js";
+import { SignupError } from "../../lib/server/signup-errors.js";
 
 export function load({ locals, url }) {
   const returnTo = url.searchParams.get("returnTo");
@@ -23,6 +24,9 @@ export const actions = {
     const name = fields.get("name");
     const email = fields.get("email");
     const password = fields.get("password");
+    const role = fields.get("role") || "client";
+    if (!["client", "freelancer"].includes(role))
+      return fail(400, { error: "Choose a client or freelancer account." });
     if (
       typeof name !== "string" ||
       !name.trim() ||
@@ -42,14 +46,27 @@ export const actions = {
 
     const destination = accountDestination(
       url.searchParams.get("returnTo"),
-      "client",
+      role,
     );
-    const outcome = await locals.accountAuth.registerClient({
-      name: name.trim(),
-      email: email.trim(),
-      password,
-      returnTo: destination,
-    });
+    const register =
+      role === "freelancer"
+        ? locals.accountAuth.registerFreelancer
+        : locals.accountAuth.registerClient;
+    if (!register)
+      return fail(503, { error: "This account type is unavailable." });
+    let outcome;
+    try {
+      outcome = await register({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        returnTo: destination,
+      });
+    } catch (error) {
+      if (error instanceof SignupError)
+        return fail(error.status, { error: error.message });
+      throw error;
+    }
     if (outcome === "confirmation-required")
       return { confirmationRequired: true };
     if (outcome !== "signed-in")

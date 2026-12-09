@@ -4,9 +4,9 @@ Shared project workspace for freelancers and their clients. This is the team's f
 
 ## Current state
 
-The interface runs as a **read-only preview with fictional data**. There is no database driver, local database, SQL query layer, password store, or session implementation. Accounts, invitations, and saving are deliberately unavailable until the team integrates its chosen backend. No input is persisted or silently accepted. Direct mutation and login requests return HTTP 503.
+Supabase PostgreSQL, Auth, private Storage, and versioned migrations are implemented. **A hosted development project still needs to be created and connected** before real accounts and saves work. Follow [the Supabase setup guide](supabase/README.md). With no environment configuration, the public homepage and read-only `/demo` still work, while account and write requests remain unavailable rather than silently succeeding.
 
-The role switch is a preview tool, **not authentication or access control**. All sample data is public; never put real client data in the fixtures. `event.locals.user` remains null. The client preview filters internal sample tasks only to demonstrate the intended interface. Real identity, role checks, ownership, and participant permissions must be implemented and tested on the server before using real accounts.
+The `/demo` role switch remains a preview tool, **not authentication or access control**. Real accounts use Supabase-verified identity, a database-owned role, and row-level security. `/workspace` preserves the team's request/style-guide workflow; `/projects` restores client, project, task, milestone, and message management. Public registration supports separate Client and Freelancer accounts. Live Auth/email/Storage and HTTP integration tests remain pending until the project is connected.
 
 ## Start developing
 
@@ -19,7 +19,7 @@ npm run dev
 
 Open http://127.0.0.1:5173 and choose **View demo** to explore the sample workspace at `/demo`. Use the banner to switch between freelancer and client views. No database account, seed command, or credentials are needed. The original project requirements are in `docs/PROJECT_SPECIFICATION.docx`.
 
-Optional local settings: copy `.env.example` to `.env`. Provider credentials will be added later; do not commit real environment files. `APP_ORIGIN` is an optional **build-time** canonical origin for SvelteKit 3; leave it unset locally. `PORT`/`HOST` configure the Node adapter at runtime. Keep CSRF origin protection enabled.
+To connect Supabase, copy `.env.example` to `.env` and set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` after applying the migrations. Do not commit real environment files. `APP_ORIGIN` is an optional **build-time** canonical origin for SvelteKit 3; leave it unset locally. `PORT`/`HOST` configure the Node adapter at runtime. Keep CSRF origin protection enabled.
 
 ## Checks
 
@@ -47,7 +47,7 @@ Production: `npm run build`, then `npm start`. For browser QA, build with `APP_O
 | Backend handoff                  | `src/lib/server/backend.js`, `contracts.ts`, `docs/BACKEND_INTEGRATION.md`       |
 | Temporary sample data            | `src/lib/server/preview.js`                                                      |
 
-Forms remain disabled through the shared `Action` component. Server actions reject writes independently of the UI. `/api/health` reports application liveness and explicitly marks the database/authentication as not configured; it is not a database-readiness assertion.
+Demo forms remain disabled. Authenticated `/projects` forms use real server actions and database policies. `/api/health` reports unconfigured preview mode without keys; when configured it checks a Supabase RPC and returns 503 if the database operation fails. The backend adapters are `src/lib/server/supabase.js` and `projects.js`, with schema/policies in `supabase/migrations`.
 
 ## Team workflow
 
@@ -57,10 +57,10 @@ GitHub's required-review/check settings are configured in the remote repository,
 
 ## Next work
 
-1. Agree on provider, schema, migrations, and shared domain types.
-2. Implement authentication, secure sessions, and invitations.
-3. Replace preview loading with authorized repository calls, then implement mutations and permission tests.
-4. Enable forms only after the actual server operations work.
+1. Create a new Supabase development project and apply the committed migrations.
+2. Configure Auth callback URLs and the two environment values using the setup guide.
+3. Run the hosted multi-user acceptance checklist, including RLS, uploads, confirmation and logout.
+4. Review schema/role choices with the team before merging the integration branch.
 5. Review each requirement in the specification and plan remaining field/feature work.
 
 No automated deployment is configured for this starter. Agree on hosting, provider credentials, and environment separation first. Team members and responsibilities can be recorded in [docs/TEAM.md](docs/TEAM.md). Choose a project license with the team before adding one.
