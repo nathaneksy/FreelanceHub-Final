@@ -1,4 +1,5 @@
 <script>
+  import { page } from "$app/state";
   import Action from "../Action.svelte";
   import ProjectForm from "../ProjectForm.svelte";
   import WorkForm from "../WorkForm.svelte";
@@ -21,8 +22,11 @@
   );
 </script>
 
-<a class="back" href={"/demo?view=projects" + (owner ? "" : "&role=client")}
-  >← All projects</a
+<a
+  class="back"
+  href={page.url.pathname +
+    "?view=projects" +
+    (data.isPreview && !owner ? "&role=client" : "")}>← All projects</a
 >
 <div class="page-heading">
   <div>

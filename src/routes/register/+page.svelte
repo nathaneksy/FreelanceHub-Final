@@ -8,13 +8,13 @@
 </script>
 
 <svelte:head>
-  <title>Create a client account | FreelanceHub</title>
+  <title>Create an account | FreelanceHub</title>
 </svelte:head>
 
 <main class="auth">
   <section class="auth-story">
     <a class="brand" href="/">f<span>FreelanceHub</span></a>
-    <h1>Create a client account</h1>
+    <h1>Create an account</h1>
   </section>
   <section class="auth-form">
     {#if !data.accountsAvailable}
@@ -33,6 +33,19 @@
       <h2>Your account details</h2>
       {#if form?.error}<p class="alert" role="alert">{form.error}</p>{/if}
       <form method="POST">
+        <label
+          >Account type<select name="role"
+            ><option value="client"
+              >Client — request and follow project work</option
+            ><option value="freelancer"
+              >Freelancer — manage a separate workspace</option
+            ></select
+          ></label
+        >
+        <p>
+          Freelancer names appear in the public freelancer selection list. Your
+          role cannot be changed through profile settings.
+        </p>
         <label
           >Name <input
             name="name"

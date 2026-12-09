@@ -1,5 +1,7 @@
 # Backend integration handoff
 
+**December 9, 2026 update:** Supabase integration and migrations now exist. Use [the current setup guide](../supabase/README.md). This earlier handoff describes the pre-integration baseline; it is retained as historical planning context. Live hosted validation is pending creation/connection of the development project.
+
 ## Removed from the prototype
 
 The prior database module, embedded queries/schema initialization, password hashing, sessions, invitation consumption, mutations, database-dependent tests, seed data, and storage/hosting settings were not carried into this repository. No database package, runtime local-file database access, or migration runs here. This starter deliberately does not pick a replacement provider.

@@ -23,6 +23,9 @@ export const actions = {
     const name = fields.get("name");
     const email = fields.get("email");
     const password = fields.get("password");
+    const role = fields.get("role") || "client";
+    if (!["client", "freelancer"].includes(role))
+      return fail(400, { error: "Choose a client or freelancer account." });
     if (
       typeof name !== "string" ||
       !name.trim() ||
@@ -42,9 +45,15 @@ export const actions = {
 
     const destination = accountDestination(
       url.searchParams.get("returnTo"),
-      "client",
+      role,
     );
-    const outcome = await locals.accountAuth.registerClient({
+    const register =
+      role === "freelancer"
+        ? locals.accountAuth.registerFreelancer
+        : locals.accountAuth.registerClient;
+    if (!register)
+      return fail(503, { error: "This account type is unavailable." });
+    const outcome = await register({
       name: name.trim(),
       email: email.trim(),
       password,
