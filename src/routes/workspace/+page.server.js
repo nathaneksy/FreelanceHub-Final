@@ -1,4 +1,5 @@
-import { error, fail, redirect } from "@sveltejs/kit";
+import { requireAccount } from "../../lib/server/access.js";
+import { fail } from "@sveltejs/kit";
 import {
   requestFieldLabels,
   requestFieldLimit,
@@ -17,12 +18,7 @@ function validRequestId(id) {
 }
 
 export async function load({ locals }) {
-  if (!locals.user) redirect(303, "/login");
-
-  const { role } = locals.user;
-  if (role !== "client" && role !== "freelancer") {
-    error(403, "Workspace access is unavailable for this account.");
-  }
+  const { role } = requireAccount(locals);
 
   if (role === "client" && locals.freelancerRequests) {
     const requests = await locals.freelancerRequests.listForClient(
@@ -67,7 +63,7 @@ export async function load({ locals }) {
 
 export const actions = {
   accept: async ({ locals, request }) => {
-    if (!locals.user) redirect(303, "/login");
+    requireAccount(locals);
     if (locals.user.role !== "freelancer") {
       return fail(403, { error: "Only freelancers can accept requests." });
     }
@@ -95,7 +91,7 @@ export const actions = {
     return { acceptedRequestId: requestId };
   },
   saveStyleGuide: async ({ locals, request }) => {
-    if (!locals.user) redirect(303, "/login");
+    requireAccount(locals);
     if (locals.user.role !== "client") {
       return fail(403, { error: "Only clients can edit their style guides." });
     }

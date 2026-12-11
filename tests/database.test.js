@@ -35,6 +35,32 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
           role: i < 2 ? "freelancer" : "client",
         }),
       ]);
+    // Anonymous users cannot read private data or invoke assignment RPCs.
+    await db.exec("set role anon");
+    await assert.rejects(
+      db.query("select * from public.projects"),
+      (error) => error.code === "42501",
+    );
+    await assert.rejects(
+      db.query("select public.accept_freelancer_request(gen_random_uuid())"),
+      (error) => error.code === "42501",
+    );
+    assert.equal(
+      (await db.query("select * from public.selectable_freelancers()")).rows
+        .length,
+      2,
+    );
+    await db.exec("reset role");
+    // Editable Auth metadata cannot change a previously stored application role.
+    await db.query(
+      `update auth.users set raw_user_meta_data='{"role":"freelancer"}' where id=$1`,
+      [client],
+    );
+    assert.equal(
+      (await db.query("select role from public.profiles where id=$1", [client]))
+        .rows[0].role,
+      "client",
+    );
     const contact = (
       await db.query(
         "insert into public.clients(owner_id,user_id,name,email) values($1,$2,'Contact','person2@example.com') returning id",
@@ -106,6 +132,36 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
         [client, owner],
       )
     ).rows[0].id;
+    // The idempotency key prevents duplicate rows; callers cannot submit as another client.
+    const original = (
+      await db.query(
+        "select submission_id from public.freelancer_requests where id=$1",
+        [request],
+      )
+    ).rows[0];
+    await assert.rejects(
+      db.query(
+        `insert into public.freelancer_requests(client_id,submission_id,brief) values($1,$2,'{"purpose":"Duplicate","audience":"Clients"}')`,
+        [client, original.submission_id],
+      ),
+      (error) => error.code === "23505",
+    );
+    await assert.rejects(
+      db.query(
+        `insert into public.freelancer_requests(client_id,submission_id,brief) values($1,gen_random_uuid(),'{"purpose":"Forged","audience":"Clients"}')`,
+        [stranger],
+      ),
+      (error) => error.code === "42501",
+    );
+    await as(stranger);
+    assert.equal(
+      (
+        await db.query("select * from public.freelancer_requests where id=$1", [
+          request,
+        ])
+      ).rows.length,
+      0,
+    );
     await as(owner);
     assert.equal(
       (await db.query("select * from public.freelancer_request_summaries()"))

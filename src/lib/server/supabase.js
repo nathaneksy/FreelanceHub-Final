@@ -1,3 +1,4 @@
+import { requireActor, supportedRole } from "./access.js";
 import { createServerClient } from "@supabase/ssr";
 import { createHash } from "node:crypto";
 import { SignupError, signupDiagnostic } from "./signup-errors.js";
@@ -48,6 +49,7 @@ export async function verifiedAccount(client) {
       .eq("id", data.user.id)
       .single(),
   );
+  if (profile.id !== data.user.id || !supportedRole(profile.role)) return null;
   return { ...profile, email: data.user.email };
 }
 export function accountProvider(client, origin, cookies) {
@@ -91,7 +93,7 @@ export function accountProvider(client, origin, cookies) {
     registerFreelancer: (input) => register(input, "freelancer"),
   };
 }
-export function requestProvider(client) {
+export function requestProvider(client, user) {
   const directory = {
     listSelectable: () => result(client.rpc("selectable_freelancers")),
   };
@@ -104,6 +106,7 @@ export function requestProvider(client) {
         brief,
         { preferredFreelancer, wireframeImages },
       ) {
+        requireActor(user, clientId, "client");
         await result(
           client.from("freelancer_requests").upsert(
             {
@@ -161,6 +164,7 @@ export function requestProvider(client) {
         );
       },
       async listForClient(clientId) {
+        requireActor(user, clientId, "client");
         const rows = await result(
           client
             .from("freelancer_requests")
@@ -203,12 +207,20 @@ export function requestProvider(client) {
           })),
         );
       },
-      listForFreelancer: () =>
-        result(client.rpc("freelancer_request_summaries")),
-      acceptForFreelancer: (_user, id) =>
-        result(client.rpc("accept_freelancer_request", { request: id })),
-      saveStyleGuideForClient: (_user, id, guide) =>
-        result(client.rpc("save_request_style_guide", { request: id, guide })),
+      listForFreelancer: (freelancerId) => {
+        requireActor(user, freelancerId, "freelancer");
+        return result(client.rpc("freelancer_request_summaries"));
+      },
+      acceptForFreelancer: (freelancerId, id) => {
+        requireActor(user, freelancerId, "freelancer");
+        return result(client.rpc("accept_freelancer_request", { request: id }));
+      },
+      saveStyleGuideForClient: (clientId, id, guide) => {
+        requireActor(user, clientId, "client");
+        return result(
+          client.rpc("save_request_style_guide", { request: id, guide }),
+        );
+      },
     },
   };
 }

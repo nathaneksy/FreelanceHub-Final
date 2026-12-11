@@ -1,5 +1,6 @@
+import { AccessError, requireProjectAccess, requireAccount } from "./access.js";
 import { result } from "./supabase.js";
-export class InputError extends Error {
+export class InputError extends AccessError {
   constructor(message, status = 400) {
     super(message);
     this.status = status;
@@ -30,6 +31,7 @@ async function change(query) {
   return result(query.select("id").single());
 }
 export async function projectWorkspace(client, user, url) {
+  requireAccount({ user });
   const owner = user.role === "freelancer";
   const clients = owner
     ? await result(client.from("clients").select("*").order("name"))
@@ -74,6 +76,7 @@ export async function projectWorkspace(client, user, url) {
   };
 }
 export async function mutateProject(client, user, f) {
+  requireAccount({ user });
   const kind = required(f, "kind"),
     id = text(f, "id"),
     projectId = text(f, "project_id");
@@ -104,10 +107,7 @@ export async function mutateProject(client, user, f) {
     return "/projects";
   }
   if (kind.startsWith("message")) {
-    const p = await result(
-      client.from("projects").select("id").eq("id", projectId).maybeSingle(),
-    );
-    if (!p) throw new InputError("Project unavailable.", 404);
+    await requireProjectAccess(client, user, projectId);
     if (kind === "message")
       await change(
         client.from("messages").insert({
@@ -221,15 +221,7 @@ export async function mutateProject(client, user, f) {
           );
     return "/projects?project=" + saved.id;
   }
-  const project = await result(
-    client
-      .from("projects")
-      .select("id")
-      .eq("id", projectId)
-      .eq("owner_id", user.id)
-      .maybeSingle(),
-  );
-  if (!project) throw new InputError("Project unavailable.", 404);
+  await requireProjectAccess(client, user, projectId, true);
   if (kind === "project-archive") {
     await change(
       client.from("projects").update({ archived: true }).eq("id", projectId),
