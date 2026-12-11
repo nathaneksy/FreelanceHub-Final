@@ -1,77 +1,57 @@
-# Card 3: client registration and developer access
+# Card 3: registration validation and account setup
 
 Trello: https://trello.com/c/jevOkQW6/5-card-3-build-client-registration-and-developer-account-setup
 
-## Status
+## Status after integrating main
 
-Partial implementation awaiting card 2. The team has not decided the authentication provider or whether developer access uses invitations or approval. Existing contracts call developers `freelancer`; do not rename persisted roles or choose an onboarding policy without the shared design decision. Supabase is mentioned in the request-flow handoff, but no provider is bound in `hooks.server.js`.
+The shared backend now uses Supabase Auth and PostgreSQL. This branch preserves main's public Client/Freelancer selector and its separate server provider methods. It combines that flow with field validation, recoverable feedback, and pending submission states. Freelancer is a separate workspace role, not an administrator role.
 
-This change improves the existing registration route, without provisioning accounts in fixtures or enabling a mock authentication service in the running application.
+Main's public freelancer signup differs from the original card's invitation/approval requirement. The team should reconcile the acceptance criteria before marking Card 3 complete. This merge does not introduce an invitation policy or claim public registration is client-only.
 
-Implemented:
+Implemented and retained:
 
-- Server validation for name, email format, and password bounds, including forged POSTs and multipart field types.
-- Field-specific errors, retained name/email, and no password in returned action data.
-- Pending submit feedback and prevention of repeated button clicks while enhanced submission is pending.
-- Safe provider rejection and exception feedback; confirmation-required responses stay on the verification instructions.
-- Public inputs are explicitly selected before invoking `registerClient`; posted roles, IDs, invitations, and metadata are not forwarded.
-- Existing safe return-to behavior and workspace destination are preserved.
+- Server validation for name, email format, password bounds, and multipart field types before invoking authentication.
+- Rejection of unsupported account types; omitted type defaults to client. Only name, email, password, and a safe return destination reach the selected provider method. Arbitrary IDs, invitations, and role metadata are not forwarded.
+- Field-specific errors, retained name/email/account type, and no password in returned action data.
+- Pending feedback and disabled submit button during enhanced submission.
+- Supabase's mapped signup diagnostics, including email delivery and rate-limit feedback, plus generic handling of unexpected exceptions without exposing provider details.
+- Main's confirmation-required flow, authentication callback, sessions, and role-specific safe redirects.
+- A signed-in user cannot submit another registration request.
 
-Still required before this card is complete:
+Route tests use provider stubs. SQL tests use local PGlite with catalog stubs. Neither proves hosted email delivery, session refresh, duplicate-account behavior, or complete signup. Those still need controlled hosted acceptance checks.
 
-- Card 2 decision and reviewed provider/schema/role contracts.
-- Actual server-controlled client role provisioning in that provider, with database/provider enforcement against direct API escalation.
-- Agreed developer invitation/approval implementation, including the authority allowed to approve/invite and replay/email-mismatch handling.
-- Email verification callback, session cookies, verified identity lookup, and coordination with card 4's login flow.
-- Real-provider tests for successful signup, duplicate signup, email verification, dashboard access, and prevention of developer access through public registration.
+## Local setup and automated checks
 
-The `signed-in`, `confirmation-required`, and `rejected` test responses are adapter stubs. They prove route behavior, not real registration, duplicate detection, role storage, or email delivery. The adapter must return `signed-in` only after its required verification and session setup have succeeded. Unexpected outcomes must not be treated as success. Return a generic rejection for duplicates where account-enumeration policy requires it.
-
-## Automated checks
-
-Use Node 24 and the committed lockfile:
+Use Node 24, run `npm ci --include=dev`, and configure the ignored `.env` using `.env.example`. Never commit local environment values. See `supabase/README.md` for provider setup.
 
 ```sh
-npm ci
 npm run validate
 APP_ORIGIN=http://127.0.0.1:5180 npm run build
-PORT=5180 HOST=127.0.0.1 npm start
 ```
 
-In a second terminal in the repository:
+The existing preview browser suite expects an unconfigured backend. Start the production server with explicit empty provider settings to test that mode without editing `.env`:
 
 ```sh
-npx playwright install chromium
-npm run test:e2e
+SUPABASE_URL= SUPABASE_PUBLISHABLE_KEY= PORT=5180 HOST=127.0.0.1 npm start
 ```
 
-Stop the server with Ctrl+C when finished. Stop it before rebuilding. `APP_ORIGIN` is a build-time setting; use a matching server origin for production browser tests.
+Then run `npm run test:e2e` in another terminal. Stop the server before rebuilding or changing its environment.
 
-## Manual checks now (unconfigured preview)
+The configured registration checks in `tests/registration.spec.js` submit only invalid forms, so they do not create accounts or send email. To run them, start the built server with the local `.env` loaded:
 
 ```sh
-npm run dev
+PORT=5180 HOST=127.0.0.1 node --env-file=.env build/index.js
+E2E_AUTH_CONFIGURED=1 npx playwright test tests/registration.spec.js
 ```
 
-1. Open http://127.0.0.1:5173 and choose **Create an account**. Expect `/register` and **Registration is coming next.** Account creation must remain unavailable; this is not a successful registration test.
-2. Open `/register?role=developer`. It must not enable a form or developer access.
-3. Open `/workspace` without authentication. Expect a redirect to `/login`.
-4. On the homepage, enter a fictional freelancer request and submit. Follow **Create an account**, then **Log in**, then **Back to your request draft**. Confirm the draft remains in that tab.
-5. Try the public homepage and registration notice at desktop and mobile widths; check keyboard access to links and no horizontal overflow.
+## Manual checks with Supabase configured
 
-## Manual acceptance checks after cards 2 and 4 are connected
+1. Start `npm run dev -- --port 5174 --strictPort` if port 5173 belongs to another project. Open http://127.0.0.1:5174/register. Confirm the form offers Client and Freelancer, defaulting to Client.
+2. Select Freelancer, submit invalid fields while bypassing browser validation, and confirm field errors and the selected type remain. Passwords must not appear in server response data.
+3. Send a direct POST with `role=admin` or `role=developer`. Expect HTTP 400 and no provider signup. Client and Freelancer are supported intentionally under main's current policy.
+4. In a dedicated test environment, register using an inbox you control. Configure the exact local `/auth/callback` URL in Supabase first. Complete required verification and check the correct destination and session.
+5. Repeat with the same test email. Expect no second identity or changed role; check the provider's configured duplicate-signup response without assuming a specific email-enumeration policy.
+6. Confirm mapped email/rate-limit errors and unexpected outages show recoverable feedback. Use stubs or a controlled test environment rather than deliberately exhausting the shared email quota.
+7. Check both roles' workspace access and cross-account isolation. Follow the hosted checklist in `supabase/README.md`; UI visibility alone does not verify database permissions.
 
-Use a dedicated test provider/project, fictional data, and an email inbox under your control. Do not use another person's email or production accounts.
-
-| Case                  | Steps                                                                                                                         | Expected outcome                                                                                                         |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| New client            | Submit a new name, email, and valid password; complete required verification.                                                 | Provider stores a client role on the server; a verified session reaches `/workspace`.                                    |
-| Invalid inputs        | Submit blank/long name, malformed email, short/blank password. Also repeat via a direct POST that bypasses browser checks.    | Server rejects invalid values; clear field errors; name/email remain; password is never returned.                        |
-| Duplicate account     | Register the same test email again.                                                                                           | No second identity or role change; safe rejection/confirmation behavior per the provider's enumeration policy; no crash. |
-| Provider failure      | Simulate a rejected response and an unavailable provider in a test environment.                                               | Recoverable feedback, no false success, no provider details or password exposed.                                         |
-| Email verification    | Test valid, expired, and reused confirmation links.                                                                           | Required verification cannot be skipped; only a valid verified account receives a session.                               |
-| Public role injection | Add `role=developer`, `role=freelancer`, or role metadata using browser Network tools; repeat against any public auth API.    | Account remains client or request is rejected; developer-only resources remain forbidden.                                |
-| Developer onboarding  | Follow the agreed invitation or approval procedure; also try unauthorized approval, mismatched email, expiration, and replay. | Only authorized, valid onboarding grants the server-controlled developer role.                                           |
-| Accessibility         | Use keyboard only, inspect labels/error associations, and submit at mobile width.                                             | Fields and messages remain readable and operable; pending submission is apparent.                                        |
-
-Record actual outcomes and evidence before moving the card to Done. None of the real-provider cases is verified by the preview-only application.
+Record actual hosted results and obtain team agreement on developer onboarding before marking the card Done.

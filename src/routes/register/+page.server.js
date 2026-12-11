@@ -2,6 +2,7 @@ import { fail, redirect } from "@sveltejs/kit";
 import { accountDestination, requestDraftUrl } from "../../lib/request-flow.js";
 import { validateClientRegistration } from "../../lib/server/registration.js";
 import { unavailableAction } from "../../lib/server/backend.js";
+import { SignupError } from "../../lib/server/signup-errors.js";
 
 export function load({ locals, url }) {
   const returnTo = url.searchParams.get("returnTo");
@@ -36,6 +37,14 @@ export const actions = {
       });
     }
     const { values, errors, input } = validateClientRegistration(fields);
+    const role = fields.get("role") ?? "client";
+    if (!["client", "freelancer"].includes(role)) {
+      return fail(400, {
+        error: "Choose a client or freelancer account.",
+        values,
+      });
+    }
+    values.role = role;
     if (!input) {
       return fail(400, {
         error: "Please correct the highlighted fields.",
@@ -46,16 +55,21 @@ export const actions = {
 
     const destination = accountDestination(
       url.searchParams.get("returnTo"),
-      "client",
+      role,
     );
+    const register =
+      role === "freelancer"
+        ? locals.accountAuth.registerFreelancer
+        : locals.accountAuth.registerClient;
+    if (!register)
+      return fail(503, { error: "This account type is unavailable.", values });
     let outcome;
     try {
-      outcome = await locals.accountAuth.registerClient({
-        ...input,
-        returnTo: destination,
-      });
-    } catch {
-      // Provider responses can contain credentials or account identifiers.
+      outcome = await register({ ...input, returnTo: destination });
+    } catch (error) {
+      if (error instanceof SignupError)
+        return fail(error.status, { error: error.message, values });
+      // Unexpected provider responses may contain credentials or account identifiers.
       return fail(503, {
         error:
           "We could not create your account right now. Please try again later.",

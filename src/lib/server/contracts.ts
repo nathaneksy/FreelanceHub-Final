@@ -34,6 +34,12 @@ export interface ClientAccountFlow {
     password: string;
     returnTo: string;
   }): Promise<"signed-in" | "confirmation-required" | "rejected">;
+  registerFreelancer(input: {
+    name: string;
+    email: string;
+    password: string;
+    returnTo: string;
+  }): Promise<"signed-in" | "confirmation-required" | "rejected">;
 }
 
 export type FreelancerRequestBrief = Record<

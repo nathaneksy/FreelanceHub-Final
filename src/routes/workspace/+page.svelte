@@ -32,6 +32,10 @@
 
 <main class="content">
   <h1>Workspace</h1>
+  <p><a href="/projects">Open clients, projects, tasks and messages</a></p>
+  <form method="POST" action="/logout">
+    <button class="text-button">Sign out</button>
+  </form>
   <section class="panel">
     <h2>{isClient ? "Client projects" : "Freelancer projects"}</h2>
     <p>

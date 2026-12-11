@@ -61,8 +61,14 @@ test("multipart files cannot be used as registration text fields", async () => {
   assert.ok(result.data.errors.name);
 });
 
-test("registration trims public values and does not forward posted privileges", async () => {
-  for (const role of ["developer", "freelancer", "admin"]) {
+test("registration trims values and never forwards arbitrary privileges", async () => {
+  for (const role of ["client", "freelancer"]) {
+    let calls = 0;
+    const register = async (input) => {
+      calls++;
+      assert.deepEqual(input, { ...details, returnTo: "/workspace" });
+      return "signed-in";
+    };
     const e = event(
       {
         ...details,
@@ -73,17 +79,50 @@ test("registration trims public values and does not forward posted privileges", 
         invitation: "untrusted",
         metadata: '{"role":"admin"}',
       },
-      async (input) => {
-        assert.deepEqual(input, { ...details, returnTo: "/workspace" });
-        return "signed-in";
-      },
+      register,
       "/register?role=developer&returnTo=https://attacker.example",
     );
+    if (role === "freelancer") {
+      e.locals.accountAuth.registerFreelancer = register;
+      e.locals.accountAuth.registerClient = async () =>
+        assert.fail("Wrong account type");
+    } else {
+      e.locals.accountAuth.registerFreelancer = async () =>
+        assert.fail("Wrong account type");
+    }
     await assert.rejects(actions.default(e), {
       status: 303,
       location: "/workspace",
     });
+    assert.equal(calls, 1);
   }
+});
+
+test("unsupported roles are rejected before contacting either provider", async () => {
+  for (const role of ["developer", "admin", "", "constructor"]) {
+    const e = event({ ...details, role }, async () =>
+      assert.fail("Unexpected signup"),
+    );
+    e.locals.accountAuth.registerFreelancer = async () =>
+      assert.fail("Unexpected signup");
+    const result = await actions.default(e);
+    assert.equal(result.status, 400);
+    assert.match(result.data.error, /Choose a client or freelancer/);
+  }
+});
+
+test("freelancer selection survives validation errors and unavailable account types", async () => {
+  const result = await actions.default(
+    event({ ...details, role: "freelancer", email: "invalid" }),
+  );
+  assert.equal(result.status, 400);
+  assert.equal(result.data.values.role, "freelancer");
+  assert.ok(result.data.errors.email);
+  const unavailable = await actions.default(
+    event({ ...details, role: "freelancer" }),
+  );
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.data.values.role, "freelancer");
 });
 
 test("registration reports rejection without returning the password", async () => {
@@ -93,6 +132,7 @@ test("registration reports rejection without returning the password", async () =
   assert.deepEqual(result.data.values, {
     name: details.name,
     email: details.email,
+    role: "client",
   });
   assert.ok(!JSON.stringify(result.data).includes(details.password));
 });
