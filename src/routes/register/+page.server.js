@@ -1,5 +1,6 @@
 import { fail, redirect } from "@sveltejs/kit";
 import { accountDestination, requestDraftUrl } from "../../lib/request-flow.js";
+import { validateClientRegistration } from "../../lib/server/registration.js";
 import { unavailableAction } from "../../lib/server/backend.js";
 import { SignupError } from "../../lib/server/signup-errors.js";
 
@@ -20,27 +21,35 @@ export const actions = {
       return fail(result.status, result.data);
     }
 
-    const fields = await request.formData();
-    const name = fields.get("name");
-    const email = fields.get("email");
-    const password = fields.get("password");
-    const role = fields.get("role") || "client";
-    if (!["client", "freelancer"].includes(role))
-      return fail(400, { error: "Choose a client or freelancer account." });
-    if (
-      typeof name !== "string" ||
-      !name.trim() ||
-      name.length > 100 ||
-      typeof email !== "string" ||
-      !email.trim() ||
-      email.length > 254 ||
-      typeof password !== "string" ||
-      password.length < 8 ||
-      password.length > 1024
-    ) {
-      return fail(400, {
+    if (locals.user) {
+      return fail(409, {
         error:
-          "Enter your name, a valid email, and a password with at least eight characters.",
+          "You are already signed in. Sign out before creating another account.",
+      });
+    }
+
+    let fields;
+    try {
+      fields = await request.formData();
+    } catch {
+      return fail(400, {
+        error: "The form could not be read. Please try again.",
+      });
+    }
+    const { values, errors, input } = validateClientRegistration(fields);
+    const role = fields.get("role") ?? "client";
+    if (!["client", "freelancer"].includes(role)) {
+      return fail(400, {
+        error: "Choose a client or freelancer account.",
+        values,
+      });
+    }
+    values.role = role;
+    if (!input) {
+      return fail(400, {
+        error: "Please correct the highlighted fields.",
+        errors,
+        values,
       });
     }
 
@@ -53,26 +62,27 @@ export const actions = {
         ? locals.accountAuth.registerFreelancer
         : locals.accountAuth.registerClient;
     if (!register)
-      return fail(503, { error: "This account type is unavailable." });
+      return fail(503, { error: "This account type is unavailable.", values });
     let outcome;
     try {
-      outcome = await register({
-        name: name.trim(),
-        email: email.trim(),
-        password,
-        returnTo: destination,
-      });
+      outcome = await register({ ...input, returnTo: destination });
     } catch (error) {
       if (error instanceof SignupError)
-        return fail(error.status, { error: error.message });
-      throw error;
+        return fail(error.status, { error: error.message, values });
+      // Unexpected provider responses may contain credentials or account identifiers.
+      return fail(503, {
+        error:
+          "We could not create your account right now. Please try again later.",
+        values,
+      });
     }
     if (outcome === "confirmation-required")
       return { confirmationRequired: true };
     if (outcome !== "signed-in")
       return fail(400, {
         error:
-          "Could not create an account. Check your details or try logging in.",
+          "Could not create an account. Check your details or try logging in if you already have an account.",
+        values,
       });
 
     redirect(303, destination);
