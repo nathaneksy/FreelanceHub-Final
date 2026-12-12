@@ -102,8 +102,16 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
     await as(client);
     const request = (
       await db.query(
-        'insert into public.freelancer_requests(client_id,submission_id,brief,preferred_freelancer_id) values($1,gen_random_uuid(),\'{"purpose":"Website","audience":"Clients"}\',$2) returning id',
-        [client, owner],
+        "insert into public.freelancer_requests(client_id,submission_id,brief,preferred_freelancer_id) values($1,gen_random_uuid(),$3,$2) returning id",
+        [
+          client,
+          owner,
+          {
+            purpose: "Website",
+            audience: "Clients",
+            projectName: "  Client Portal  ",
+          },
+        ],
       )
     ).rows[0].id;
     await as(owner);
@@ -168,6 +176,15 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
       false,
     );
     await as(client);
+    assert.deepEqual(
+      (
+        await db.query(
+          "select name, description from public.projects where request_id=$1",
+          [request],
+        )
+      ).rows,
+      [{ name: "Client Portal", description: "Website" }],
+    );
     assert.equal(
       (
         await db.query(
@@ -271,6 +288,14 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
       [project, owner],
     );
     await as(client);
+    assert.equal(
+      (
+        await db.query("select name from public.projects where request_id=$1", [
+          uploadRequest,
+        ])
+      ).rows[0].name,
+      "Upload test",
+    );
     assert.equal(
       (
         await db.query("select * from public.project_message_feed($1)", [

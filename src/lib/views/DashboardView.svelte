@@ -1,7 +1,8 @@
 <script>
   import { page } from "$app/state";
+  import FreelancerRequest from "../FreelancerRequest.svelte";
   import ProjectForm from "../ProjectForm.svelte";
-  let { data } = $props();
+  let { data, form } = $props();
   let u = $derived(data.user),
     owner = $derived(data.owner),
     view = $derived(data.view),
@@ -10,6 +11,7 @@
     p = $derived(data.project),
     tasks = $derived(data.tasks),
     messages = $derived(data.messages);
+  let requestForm = $derived(data.requestForm);
   let active = $derived(
     projects.filter((p) => !p.archived && !p.client_archived),
   );
@@ -21,23 +23,25 @@
 </script>
 
 <div class="page-heading">
-  <div>
-    <span class="eyebrow"
-      >{view === "projects"
-        ? "A HOME FOR EVERY PROJECT"
-        : "YOUR WORK, A LITTLE MORE IN SYNC"}</span
-    >
-    <h1>
-      {view === "projects"
-        ? "The work ahead."
-        : `Welcome back, ${u.name.split(" ")[0]}.`}
-    </h1>
-    <p>
-      {owner
-        ? "Here’s where things stand. Let’s keep the good work going."
-        : "Your projects, progress, and conversations, together."}
-    </p>
-  </div>
+  {#if requestForm}
+    <h1>Projects</h1>
+  {:else}<div>
+      <span class="eyebrow"
+        >{view === "projects"
+          ? "A HOME FOR EVERY PROJECT"
+          : "YOUR WORK, A LITTLE MORE IN SYNC"}</span
+      >
+      <h1>
+        {view === "projects"
+          ? "The work ahead."
+          : `Welcome back, ${u.name.split(" ")[0]}.`}
+      </h1>
+      <p>
+        {owner
+          ? "Here’s where things stand. Let’s keep the good work going."
+          : "Your projects, progress, and conversations, together."}
+      </p>
+    </div>{/if}
   {#if owner}<a
       class="button"
       href={page.url.pathname + "?view=projects#new-project"}>＋ New project</a
@@ -83,12 +87,18 @@
 <section class="panel">
   <div class="section-title">
     <div>
-      <h2>{view === "projects" ? "All projects" : "On your radar"}</h2>
-      <p class="muted">
-        {view === "projects"
-          ? "Your active work and project history."
-          : "A shared view of what’s moving forward."}
-      </p>
+      <h2>
+        {requestForm
+          ? "Your projects"
+          : view === "projects"
+            ? "All projects"
+            : "On your radar"}
+      </h2>
+      {#if !requestForm}<p class="muted">
+          {view === "projects"
+            ? "Your active work and project history."
+            : "A shared view of what’s moving forward."}
+        </p>{/if}
     </div>
     {#if view === "overview"}<a
         href={page.url.pathname +
@@ -122,17 +132,26 @@
       >{/each}
   </div>
   {#if !(view === "projects" ? projects : active).length}<div class="empty">
-      <h3>A fresh start looks good on you.</h3>
-      <p>
-        {owner
-          ? "Add a client, then create your first project."
-          : "Your freelancer’s projects will appear here once assigned."}
-      </p>
-      {#if owner}<a href={page.url.pathname + "?view=clients"}
-          >Add your first client ↗</a
-        >{/if}
+      {#if owner}
+        <h3>A fresh start looks good on you.</h3>
+        <p>Add a client, then create your first project.</p>
+        <a href={page.url.pathname + "?view=clients"}>Add your first client ↗</a
+        >
+      {:else}
+        <p>Your project will appear here once you’re assigned a freelancer.</p>
+      {/if}
     </div>{/if}
 </section>
+{#if requestForm}
+  <FreelancerRequest
+    dashboard
+    signedIn={true}
+    submissionId={requestForm.submissionId}
+    freelancers={requestForm.freelancers}
+    result={form}
+    action="?/request&view=projects"
+  />
+{/if}
 {#if owner && view === "projects"}<section class="panel" id="new-project">
     <span class="eyebrow">SOMETHING NEW STARTS HERE</span>
     <h2>Create a project</h2>

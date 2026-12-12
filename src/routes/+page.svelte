@@ -1,5 +1,6 @@
 <script>
   import FreelancerRequest from "../lib/FreelancerRequest.svelte";
+  import { dashboardUrl } from "../lib/request-flow.js";
 
   let { data, form } = $props();
 </script>
@@ -13,6 +14,9 @@
     <span class="brand-mark" aria-hidden="true">f</span>
     <span>FreelanceHub</span>
   </a>
+  {#if data.userName}
+    <span class="account-name">{data.userName}</span>
+  {/if}
 </header>
 
 <main class="home">
@@ -23,8 +27,12 @@
       project tasks, progress, and conversations.
     </p>
     <div class="home-actions">
-      <a class="button" href="/register">Create an account</a>
-      <a class="button secondary" href="/login">Log in</a>
+      {#if data.signedIn}
+        <a class="button" href={dashboardUrl}>Go to dashboard</a>
+      {:else}
+        <a class="button" href="/register">Create an account</a>
+        <a class="button secondary" href="/login">Log in</a>
+      {/if}
       <a class="demo-link" href="/demo">View demo</a>
     </div>
   </section>
@@ -59,7 +67,16 @@
 <style>
   .home-header {
     height: auto;
+    gap: 1rem;
     padding: 1.125rem max(1rem, calc((100% - 70rem) / 2));
+  }
+
+  .account-name {
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: right;
+    overflow-wrap: anywhere;
   }
 
   .brand-mark {

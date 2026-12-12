@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { createHash } from "node:crypto";
+import { accountDestination } from "../request-flow.js";
 import { SignupError, signupDiagnostic } from "./signup-errors.js";
 export function configured(settings) {
   return Boolean(
@@ -71,7 +72,7 @@ export function accountProvider(client, origin, cookies) {
     }
     cookies?.set(
       "fh_auth_return_to",
-      input.returnTo === "/#freelancer-request" ? input.returnTo : "/workspace",
+      accountDestination(input.returnTo, role),
       {
         path: "/",
         maxAge: 3600,

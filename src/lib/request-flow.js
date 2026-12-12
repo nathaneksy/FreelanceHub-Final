@@ -1,6 +1,8 @@
+export const dashboardUrl = "/projects";
 export const requestDraftUrl = "/#freelancer-request";
 export const requestSubmittedUrl = "/workspace#requests";
 export const requestFieldLimit = 3000;
+export const projectNameLimit = 200;
 export const wireframeImageLimit = 2;
 export const wireframeImageSize = 750 * 1024;
 export const wireframeImageTypes = ["image/png", "image/jpeg", "image/webp"];
@@ -43,5 +45,5 @@ export function requestAccountUrl(path) {
 export function accountDestination(returnTo, role) {
   return returnTo === requestDraftUrl && role === "client"
     ? requestDraftUrl
-    : "/workspace";
+    : dashboardUrl;
 }

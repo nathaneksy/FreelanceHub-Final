@@ -45,7 +45,7 @@ export interface ClientAccountFlow {
 export type FreelancerRequestBrief = Record<
   keyof typeof import("../request-flow.js").requestFieldLabels,
   string
->;
+> & { projectName?: string };
 
 export interface FreelancerOption {
   id: string;

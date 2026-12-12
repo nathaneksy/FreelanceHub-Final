@@ -6,6 +6,7 @@ import {
   load as loadHomepage,
 } from "../src/routes/+page.server.js";
 import { actions as loginActions } from "../src/routes/login/+page.server.js";
+import { actions as projectActions } from "../src/routes/projects/+page.server.js";
 import { actions as registerActions } from "../src/routes/register/+page.server.js";
 import { load as loadWorkspace } from "../src/routes/workspace/+page.server.js";
 import {
@@ -47,7 +48,17 @@ test("successful client login returns to the draft and rejects other destination
     loginActions.default(
       post("/login?returnTo=https://example.com", credentials, { accountAuth }),
     ),
-    { status: 303, location: "/workspace" },
+    { status: 303, location: "/projects" },
+  );
+  await assert.rejects(
+    loginActions.default(
+      post(requestAccountUrl("/login"), credentials, {
+        accountAuth: {
+          signIn: async () => ({ ...client, role: "freelancer" }),
+        },
+      }),
+    ),
+    { status: 303, location: "/projects" },
   );
 });
 
@@ -188,5 +199,37 @@ test("a validated request is saved under the verified client and appears in thei
   assert.deepEqual(
     await loadWorkspace({ locals: { ...locals, user: freelancer } }),
     { role: "freelancer" },
+  );
+
+  const projectRequestPath = "/projects?/request&view=projects";
+  const dashboardFields = { ...fields, submissionId: randomUUID() };
+  for (const [projectName, error] of [
+    ["   ", "Project name is required."],
+    ["x".repeat(201), "Project name must be 200 characters or fewer."],
+  ]) {
+    const result = await projectActions.request(
+      post(projectRequestPath, { ...dashboardFields, projectName }, locals),
+    );
+    assert.equal(result.status, 400);
+    assert.equal(result.data.error, error);
+  }
+  assert.equal(saved.size, 1);
+  await assert.rejects(
+    projectActions.request(
+      post(
+        projectRequestPath,
+        { ...dashboardFields, projectName: "  Booking portal  " },
+        locals,
+      ),
+    ),
+    { status: 303, location: requestSubmittedUrl },
+  );
+  assert.equal(
+    saved.get(client.id + "/" + dashboardFields.submissionId).brief.projectName,
+    "Booking portal",
+  );
+  assert.equal(
+    saved.get(client.id + "/" + fields.submissionId).brief.projectName,
+    undefined,
   );
 });

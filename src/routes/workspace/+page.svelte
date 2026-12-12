@@ -1,7 +1,7 @@
 <script>
   import { enhance } from "$app/forms";
   import {
-    requestDraftUrl,
+    dashboardUrl,
     requestFieldLabels,
     requestFieldLimit,
     styleGuideFieldLabels,
@@ -40,7 +40,7 @@
     <h2>{isClient ? "Client projects" : "Freelancer projects"}</h2>
     <p>
       {isClient
-        ? "Projects your freelancer shares with you will appear here."
+        ? "View your projects or request a freelancer."
         : "Projects you manage for your clients will appear here."}
     </p>
   </section>
@@ -50,7 +50,9 @@
   {#if isClient}
     <section class="panel" id="requests" aria-labelledby="requests-heading">
       <h2 id="requests-heading">Freelancer requests</h2>
-      <a href={requestDraftUrl}>Request a freelancer</a>
+      <a href={dashboardUrl + "?view=projects#freelancer-request"}
+        >Request a freelancer</a
+      >
       {#if data.requests?.length}
         {#each data.requests as request (request.id)}
           <article class="request-entry">

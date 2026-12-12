@@ -2,6 +2,7 @@
   import { enhance } from "$app/forms";
   import { onMount, tick } from "svelte";
   import {
+    projectNameLimit,
     requestAccountUrl,
     requestFieldLabels,
     requestFieldLimit,
@@ -14,9 +15,27 @@
     wireframeImageTypes,
   } from "./request-flow.js";
 
-  let { signedIn, submissionId, freelancers, result } = $props();
+  let {
+    signedIn,
+    submissionId,
+    freelancers,
+    result,
+    action = "?/request",
+    dashboard = false,
+  } = $props();
 
-  const draftKey = "freelancehub:freelancer-request";
+  const draftKey = $derived(
+    dashboard
+      ? "freelancehub:project-request"
+      : "freelancehub:freelancer-request",
+  );
+  const freelancerOptions = $derived(
+    dashboard
+      ? freelancers.toSorted((a, b) =>
+          a.name.localeCompare(b.name, "en", { sensitivity: "base" }),
+        )
+      : freelancers,
+  );
   const fields = [
     {
       name: "purpose",
@@ -57,6 +76,10 @@
           draft[name] = saved[name];
           restored ||= Boolean(saved[name].trim());
         }
+      }
+      if (dashboard && typeof saved?.projectName === "string") {
+        draft.projectName = saved.projectName;
+        restored ||= Boolean(saved.projectName.trim());
       }
       notesOpen = Boolean(draft.wireframes);
       if (typeof saved?.submissionId === "string") draftId = saved.submissionId;
@@ -162,12 +185,15 @@
 <section
   id="freelancer-request"
   class="request request-form-card"
+  class:dashboard-request={dashboard}
   aria-labelledby="request-heading"
 >
   <h2 id="request-heading">Request a freelancer</h2>
   <p class="request-description">
-    Describe your website so a freelancer can understand what you need. Only
-    purpose and audience are required.
+    Describe your website so a freelancer can understand what you need.
+    {dashboard
+      ? "Project name, purpose, and audience are required."
+      : "Only purpose and audience are required."}
   </p>
   {#if restored && signedIn}
     <p class="draft-notice" role="status">
@@ -178,12 +204,26 @@
   <form
     class="request-form"
     method="POST"
-    action="?/request"
+    {action}
     enctype="multipart/form-data"
     use:enhance={submitRequest}
   >
     <input type="hidden" name="submissionId" value={draftId || submissionId} />
     <div class="request-fields">
+      {#if dashboard}
+        <div class="request-field">
+          <label for="brief-project-name">Project name</label>
+          <input
+            id="brief-project-name"
+            name="projectName"
+            type="text"
+            maxlength={projectNameLimit}
+            required
+            bind:value={draft.projectName}
+          />
+        </div>
+        {@render freelancerPicker()}
+      {/if}
       {#each fields as { name, hint } (name)}
         <div class="request-field">
           <label for={"brief-" + name}>{requestFieldLabels[name]}</label>
@@ -237,28 +277,38 @@
           </ul>
         {/if}
       </div>
-      <div class="request-field">
-        <label for="preferred-freelancer">Preferred freelancer (optional)</label
-        >
-        <p id="freelancer-picker-help">
-          {freelancers.length
-            ? "Pick a registered freelancer or leave the choice open."
-            : "No registered freelancers are available to select yet."}
-        </p>
-        <div class="select-control">
-          <select
-            id="preferred-freelancer"
-            name="preferredFreelancerId"
-            aria-describedby="freelancer-picker-help"
-            bind:value={preferredFreelancerId}
+      {#snippet freelancerPicker()}
+        <div class="request-field">
+          <label for="preferred-freelancer"
+            >Preferred freelancer (optional)</label
           >
-            <option value="">No preference</option>
-            {#each freelancers as { id, name } (id)}
-              <option value={id}>{name}</option>
-            {/each}
-          </select>
+          <p id="freelancer-picker-help">
+            {freelancers.length
+              ? dashboard
+                ? "Choose a freelancer or leave it set to No Preference."
+                : "Pick a registered freelancer or leave the choice open."
+              : "No registered freelancers are available to select yet."}
+          </p>
+          <div class="select-control">
+            <select
+              id="preferred-freelancer"
+              name="preferredFreelancerId"
+              aria-describedby="freelancer-picker-help"
+              bind:value={preferredFreelancerId}
+            >
+              <option value=""
+                >{dashboard ? "No Preference" : "No preference"}</option
+              >
+              {#each freelancerOptions as { id, name } (id)}
+                <option value={id}>{name}</option>
+              {/each}
+            </select>
+          </div>
         </div>
-      </div>
+      {/snippet}
+      {#if !dashboard}
+        {@render freelancerPicker()}
+      {/if}
     </div>
 
     <details class="wireframe-notes" bind:open={notesOpen}>
@@ -307,6 +357,19 @@
     margin: clamp(1.5rem, 4vw, 3rem) auto 0;
     scroll-margin-top: 1rem;
     font-size: 1rem;
+  }
+
+  .dashboard-request {
+    max-width: none;
+  }
+
+  .dashboard-request input[type="text"] {
+    margin-top: 0.25rem;
+    border-color: var(--request-outline);
+    border-radius: 0.5rem;
+    background-color: var(--request-surface);
+    font: inherit;
+    line-height: 1.5;
   }
 
   h2 {
