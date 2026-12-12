@@ -1,6 +1,6 @@
 # Supabase development setup
 
-This integration is prepared locally. No hosted project has been created, modified, or tested yet. Start with a **new development project**, not a database containing team/customer data.
+The team has a shared development project. For normal onboarding, obtain its URL and publishable key privately from the team, configure `.env`, and run the read-only connection check below. Do not create a replacement database or rerun the initial migration on the shared project. The creation steps below apply only to a new empty project.
 
 ## 1. Create the project
 
@@ -12,6 +12,7 @@ In the project's SQL Editor, run each committed file once, in order:
 
 1. `migrations/202612090001_freelancehub.sql`
 2. `migrations/202612090002_message_feed.sql`
+3. `migrations/202612090003_project_insert_visibility.sql`
 
 These files create the schema, constraints, indexes, RLS policies, invitation/request RPCs, profile trigger, and private `wireframes` bucket. They target a fresh project and deliberately do not drop existing tables or use a destructive reset. If a project already contains a schema/users, stop and review an incremental migration/backfill instead. Existing Auth users created before the profile trigger need a controlled profile backfill.
 
@@ -34,7 +35,22 @@ SUPABASE_PUBLISHABLE_KEY=YOUR-PUBLISHABLE-KEY
 
 Do not paste database passwords, service-role keys, or secret API keys into chat, Git, or public variables. Neither is required here. These settings are runtime private variables declared in `src/env.ts`. The publishable key is not itself a password; authorization still depends on RLS and verified user sessions. Set the same variables in the production hosting environment when deploying.
 
-Run `npm ci`, `npm run dev`, and open `http://127.0.0.1:5173`. Restart after changing environment variables. With neither variable set, the public homepage and read-only `/demo` continue to work. Partial configuration fails rather than silently pretending the backend is connected. Both variables alone do not create tables: apply migrations first.
+Run `npm ci --include=dev`, `npm run backend:check`, `npm run dev`, and open `http://127.0.0.1:5173`. Restart after changing environment variables. With neither variable set, the public homepage and read-only `/demo` continue to work. Partial configuration fails rather than silently pretending the backend is connected. Both variables alone do not create tables: apply migrations first.
+
+### Reproducible connectivity check
+
+`npm run backend:check` loads the local `.env` and calls the existing public directory RPC. A successful check confirms connectivity and that RPC/schema availability without printing directory rows or credentials. It creates no accounts, sends no emails, and changes no data. It is not a full authentication, migration-version or RLS audit. Send the team the PASS line or HTTP status, never your environment file.
+
+For the built server, environment files are not loaded automatically:
+
+```sh
+APP_ORIGIN=http://127.0.0.1:5180 npm run build
+PORT=5180 HOST=127.0.0.1 BODY_SIZE_LIMIT=2M node --env-file=.env build/index.js
+```
+
+Open `/api/health` for the app's read-only connection check. A successful response reports `status: ok`, `mode: supabase`. For the existing preview browser tests, explicitly set both Supabase variables to empty when starting the server; those tests intentionally expect accounts to be unavailable.
+
+If port 5173 is occupied by another project, use `npm run dev -- --port 5174 --strictPort`. Add the exact `http://127.0.0.1:5174/auth/callback` to the project's Auth redirect allowlist before testing email confirmation. Never change the team's Site URL without coordinating with its owner.
 
 ## 5. Hosted acceptance checklist
 

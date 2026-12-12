@@ -1,3 +1,4 @@
+import { AccessError, requireAccount } from "../../lib/server/access.js";
 import { redirect, fail, error } from "@sveltejs/kit";
 import {
   loadRequestForm,
@@ -9,7 +10,7 @@ import {
   InputError,
 } from "../../lib/server/projects.js";
 export async function load({ locals, url }) {
-  if (!locals.user) redirect(303, "/login");
+  requireAccount(locals);
   try {
     const workspace = await projectWorkspace(locals.supabase, locals.user, url);
     if (
@@ -24,7 +25,7 @@ export async function load({ locals, url }) {
     }
     return workspace;
   } catch (e) {
-    if (e instanceof InputError) error(e.status, e.message);
+    if (e instanceof AccessError) error(e.status, e.message);
     error(503, "Projects could not be loaded. Please retry.");
   }
 }
@@ -32,7 +33,7 @@ export const actions = {
   request: (event) =>
     submitFreelancerRequest(event, { requireProjectName: true }),
   mutate: async ({ locals, request }) => {
-    if (!locals.user) redirect(303, "/login");
+    requireAccount(locals);
     let outcome;
     try {
       outcome = await mutateProject(
@@ -41,7 +42,7 @@ export const actions = {
         await request.formData(),
       );
     } catch (e) {
-      if (e instanceof InputError) return fail(e.status, { error: e.message });
+      if (e instanceof AccessError) return fail(e.status, { error: e.message });
       return fail(503, {
         error: "Your change could not be saved. Check access and retry.",
       });

@@ -4,9 +4,11 @@ Shared project workspace for freelancers and their clients. This is the team's f
 
 ## Current state
 
-Supabase PostgreSQL, Auth, private Storage, and versioned migrations are implemented. **A hosted development project still needs to be created and connected** before real accounts and saves work. Follow [the Supabase setup guide](supabase/README.md). With no environment configuration, the public homepage and read-only `/demo` still work, while account and write requests remain unavailable rather than silently succeeding.
+Supabase PostgreSQL, Auth, private Storage, and versioned migrations are implemented. The shared development project is available; each teammate must configure their ignored local `.env`. Follow [the Supabase setup guide](supabase/README.md). With no environment configuration, the public homepage and read-only `/demo` still work, while account and write requests remain unavailable rather than silently succeeding.
 
-The `/demo` role switch remains a preview tool, **not authentication or access control**. Real accounts use Supabase-verified identity, a database-owned role, and row-level security. `/workspace` preserves the team's request/style-guide workflow; `/projects` restores client, project, task, milestone, and message management. Public registration supports separate Client and Freelancer accounts. Live Auth/email/Storage and HTTP integration tests remain pending until the project is connected.
+The `/demo` role switch remains a preview tool, **not authentication or access control**. Real accounts use Supabase-verified identity, a database-owned role, and row-level security. `/workspace` preserves the team's request/style-guide workflow; `/projects` restores client, project, task, milestone, and message management. Public registration supports separate Client and Freelancer accounts. Read-only connectivity has been checked. Hosted Auth/email/Storage and multi-user acceptance tests still need controlled test accounts; see [validation evidence](supabase/VALIDATION.md).
+
+The current route, role, request and assignment contract is in [Backend workflow (Card 2)](docs/BACKEND_WORKFLOW.md).
 
 ## Start developing
 
@@ -26,6 +28,7 @@ To connect Supabase, copy `.env.example` to `.env` and set `SUPABASE_URL` and `S
 ```sh
 npm run format
 npm run validate
+npm run backend:check
 ```
 
 `validate` checks formatting, Svelte diagnostics, unit tests, and the production build. The lockfile is committed so CI and teammates install the same versions. Use `npm ci` after pulling dependency changes; use `npm install <package>` only when intentionally changing dependencies and commit both manifest and lockfile.
@@ -57,10 +60,10 @@ GitHub's required-review/check settings are configured in the remote repository,
 
 ## Next work
 
-1. Create a new Supabase development project and apply the committed migrations.
+1. Connect to the shared Supabase development project with the team-provided settings; do not rerun its initial migrations.
 2. Configure Auth callback URLs and the two environment values using the setup guide.
 3. Run the hosted multi-user acceptance checklist, including RLS, uploads, confirmation and logout.
-4. Review schema/role choices with the team before merging the integration branch.
+4. Review the documented route/role/workflow contract and reconcile developer onboarding requirements with the team.
 5. Review each requirement in the specification and plan remaining field/feature work.
 
 No automated deployment is configured for this starter. Agree on hosting, provider credentials, and environment separation first. Team members and responsibilities can be recorded in [docs/TEAM.md](docs/TEAM.md). Choose a project license with the team before adding one.
