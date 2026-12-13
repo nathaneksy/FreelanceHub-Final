@@ -7,16 +7,17 @@
 
 <Action kind={p.id ? "project-edit" : "project"} id={p.id}>
   <div class="form-grid">
-    <Field label="Project name" name="name" value={p.name} required />
-    <label
-      >Client<select
-        name="client_id"
-        value={p.client_id || clients.find((c) => !c.archived)?.id}
-        >{#each clients.filter((c) => !c.archived) as c}<option value={c.id}
-            >{c.name}</option
-          >{/each}</select
-      ></label
-    >
+    {#if !p.id}
+      <Field label="Project name" name="name" required />
+      <label>
+        Client
+        <select name="client_id" value={clients.find((c) => !c.archived)?.id}>
+          {#each clients.filter((c) => !c.archived) as c}
+            <option value={c.id}>{c.name}</option>
+          {/each}
+        </select>
+      </label>
+    {/if}
     <Field label="Deadline" name="deadline" type="date" value={p.deadline} />
     <label
       >Status<select name="status" value={p.status || "Planning"}
@@ -34,12 +35,11 @@
       /></label
     >
   </div>
-  <label
-    >Description<textarea
-      name="description"
-      value={p.description || ""}
-      maxlength="2000"
-    ></textarea></label
-  >
+  {#if !p.id}
+    <label>
+      Description
+      <textarea name="description" maxlength="2000"></textarea>
+    </label>
+  {/if}
   <button>Save project ↗</button>
 </Action>

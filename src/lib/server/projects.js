@@ -188,6 +188,18 @@ export async function mutateProject(client, user, f) {
       !["Planning", "In progress", "In review", "Completed"].includes(status)
     )
       throw new InputError("Check status and progress.");
+    const editableDetails = { deadline: date(f, "deadline"), status, progress };
+    if (kind === "project-edit") {
+      const saved = await change(
+        client
+          .from("projects")
+          .update(editableDetails)
+          .eq("id", id)
+          .eq("owner_id", user.id),
+      );
+      return "/projects?project=" + saved.id;
+    }
+
     const contact = await result(
       client
         .from("clients")
@@ -200,25 +212,14 @@ export async function mutateProject(client, user, f) {
     if (!contact)
       throw new InputError("Choose an active client in your workspace.");
     const payload = {
+      ...editableDetails,
       name: required(f, "name"),
       description: text(f, "description", 2000),
-      deadline: date(f, "deadline"),
-      status,
-      progress,
       client_id: contact.id,
     };
-    const saved =
-      kind === "project"
-        ? await change(
-            client.from("projects").insert({ ...payload, owner_id: user.id }),
-          )
-        : await change(
-            client
-              .from("projects")
-              .update(payload)
-              .eq("id", id)
-              .eq("owner_id", user.id),
-          );
+    const saved = await change(
+      client.from("projects").insert({ ...payload, owner_id: user.id }),
+    );
     return "/projects?project=" + saved.id;
   }
   await requireProjectAccess(client, user, projectId, true);

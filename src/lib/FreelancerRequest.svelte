@@ -188,7 +188,9 @@
   class:dashboard-request={dashboard}
   aria-labelledby="request-heading"
 >
-  <h2 id="request-heading">Request a freelancer</h2>
+  <h2 id="request-heading">
+    {dashboard ? "Create New Project Proposal" : "Request a freelancer"}
+  </h2>
   <p class="request-description">
     Describe your website so a freelancer can understand what you need.
     {dashboard
@@ -325,7 +327,11 @@
 
     <div class="request-actions">
       <button class="button" type="submit" disabled={submitting}>
-        {submitting ? "Please wait…" : "Submit request"}
+        {submitting
+          ? "Please wait…"
+          : dashboard
+            ? "Submit Proposal"
+            : "Submit request"}
       </button>
     </div>
     {#if draftWarning}<p class="alert" role="status">{draftWarning}</p>{/if}

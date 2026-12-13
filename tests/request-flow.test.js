@@ -197,8 +197,10 @@ test("a validated request is saved under the verified client and appears in thei
   });
   assert.deepEqual(otherWorkspace.requests, []);
   assert.deepEqual(
-    await loadWorkspace({ locals: { ...locals, user: freelancer } }),
-    { role: "freelancer" },
+    await loadWorkspace({
+      locals: { ...locals, user: { ...freelancer, name: "Test Freelancer" } },
+    }),
+    { role: "freelancer", userName: "Test Freelancer" },
   );
 
   const projectRequestPath = "/projects?/request&view=projects";

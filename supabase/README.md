@@ -55,6 +55,7 @@ If port 5173 is occupied by another project, use `npm run dev -- --port 5174 --s
 ## 5. Hosted acceptance checklist
 
 - Register a freelancer and client; confirm email and sign in. Verify logout and returning login. A callback opened in another tab will not carry the original tab's draft; return to that tab and log in if needed.
+- For each test account, use **Forgot Password** on the sign-in page. Open the reset email in the same browser profile, set a new password, and verify that the new password works after signing out. Recovery uses the same allowlisted `/auth/callback` URL and Supabase email delivery as registration.
 - As client, submit a request with up to two valid wireframe images. Refresh/retry the same submission without creating duplicate requests. Uploaded objects are private; authenticated access creates short-lived signed links.
 - As the selected/eligible freelancer, accept a request. A second claim must fail. Acceptance creates a linked client and project atomically. Unpublished requests remain unavailable until their uploads finish.
 - Client saves a style guide only after acceptance. Another client cannot view or edit it. The freelancer request listing returns brief summaries, not every pending client's entire submission.
@@ -69,6 +70,6 @@ If port 5173 is occupied by another project, use `npm run dev -- --port 5174 --s
 
 Private file uploads are staged under the client/submission with deterministic content hashes. Failed uploads leave an unpublished request so the same submission can retry; successful metadata inserts are idempotent. Abandoned staged requests/files need a cleanup/retention task before production use. The app does not use a service-role key to bypass RLS. Keep schema, storage policies, and permission tests together in reviewed PRs.
 
-Password recovery, richer account/profile fields, advanced notifications, realtime updates, invoice/file approval features, and production abuse/rate-limit controls remain separate work. The bakeoff demo remains fictional and read-only; it is never converted into a real authenticated workspace.
+Richer account/profile fields, advanced notifications, realtime updates, invoice/file approval features, and production abuse/rate-limit controls remain separate work. The bakeoff demo remains fictional and read-only; it is never converted into a real authenticated workspace.
 
 References: [Supabase SvelteKit SSR](https://supabase.com/docs/guides/auth/server-side/creating-a-client?queryGroups=framework&framework=sveltekit), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [API keys](https://supabase.com/docs/guides/getting-started/api-keys).
