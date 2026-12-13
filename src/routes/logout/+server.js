@@ -1,8 +1,11 @@
 import { redirect, error } from "@sveltejs/kit";
-export async function POST({ locals }) {
+export async function POST({ locals, url }) {
+  const switching = url.searchParams.get("intent") === "switch-account";
   if (locals.supabase) {
-    const { error: failure } = await locals.supabase.auth.signOut();
+    const { error: failure } = await locals.supabase.auth.signOut(
+      switching ? { scope: "local" } : undefined,
+    );
     if (failure) error(503, "Could not sign out. Please retry.");
   }
-  redirect(303, "/login");
+  redirect(303, switching ? "/login" : "/");
 }

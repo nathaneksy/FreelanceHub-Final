@@ -1,6 +1,7 @@
 import { requireActor, supportedRole } from "./access.js";
 import { createServerClient } from "@supabase/ssr";
 import { createHash } from "node:crypto";
+import { accountDestination } from "../request-flow.js";
 import { SignupError, signupDiagnostic } from "./signup-errors.js";
 export function configured(settings) {
   return Boolean(
@@ -73,7 +74,7 @@ export function accountProvider(client, origin, cookies) {
     }
     cookies?.set(
       "fh_auth_return_to",
-      input.returnTo === "/#freelancer-request" ? input.returnTo : "/workspace",
+      accountDestination(input.returnTo, role),
       {
         path: "/",
         maxAge: 3600,
@@ -207,9 +208,49 @@ export function requestProvider(client, user) {
           })),
         );
       },
-      listForFreelancer: (freelancerId) => {
+      async listForFreelancer(freelancerId) {
         requireActor(user, freelancerId, "freelancer");
-        return result(client.rpc("freelancer_request_summaries"));
+        const response = await client.rpc("freelancer_proposals");
+        if (response.error?.code === "PGRST202") {
+          // A hosted database can still be on the previous migration.
+          const rows = await result(client.rpc("freelancer_request_summaries"));
+          return {
+            detailsAvailable: false,
+            requests: rows.map(({ id, status, purpose, audience }) => ({
+              id,
+              status,
+              projectName: purpose,
+              clientName: null,
+              preferredFreelancerName: null,
+              brief: { purpose, audience },
+              wireframeImages: [],
+            })),
+          };
+        }
+        const rows = await result(response);
+        const requests = await Promise.all(
+          rows.map(async (row) => ({
+            id: row.id,
+            status: row.status,
+            projectName: row.project_name,
+            clientName: row.client_name,
+            preferredFreelancerName: row.preferred_freelancer_name,
+            brief: row.brief,
+            wireframeImages: await Promise.all(
+              row.wireframe_images.map(async (image) => {
+                const { data } = await client.storage
+                  .from("wireframes")
+                  .createSignedUrl(image.object_path, 60);
+                return {
+                  id: image.id,
+                  name: image.name,
+                  url: data?.signedUrl ?? null,
+                };
+              }),
+            ),
+          })),
+        );
+        return { requests, detailsAvailable: true };
       },
       acceptForFreelancer: (freelancerId, id) => {
         requireActor(user, freelancerId, "freelancer");

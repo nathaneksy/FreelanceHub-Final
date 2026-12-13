@@ -13,6 +13,7 @@ export function load({ locals, url }) {
     message: backendUnavailableMessage,
     accountsAvailable: Boolean(locals.accountAuth),
     returningToRequest: returnTo === requestDraftUrl,
+    emailLinkFailed: url.searchParams.get("confirmation") === "failed",
   };
 }
 export const actions = {

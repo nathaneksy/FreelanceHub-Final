@@ -76,7 +76,7 @@ test("signup preserves roles and confirmation destination while missing config s
     returnTo: "/#freelancer-request",
   };
   assert.equal(await provider.registerClient(fields), "confirmation-required");
-  await provider.registerFreelancer({ ...fields, returnTo: "/workspace" });
+  await provider.registerFreelancer({ ...fields, returnTo: "/projects" });
   assert.equal(captures[0].options.data.role, "client");
   assert.equal(captures[1].options.data.role, "freelancer");
   assert.equal(
@@ -85,6 +85,7 @@ test("signup preserves roles and confirmation destination while missing config s
   );
   assert.equal(cookies[0][1], "/#freelancer-request");
   assert.equal(cookies[0][2].httpOnly, true);
+  assert.equal(cookies[1][1], "/projects");
   assert.equal(configured({}), false);
 });
 test("client cannot reach owner-only project mutations by changing form values", async () => {

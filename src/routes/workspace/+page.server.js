@@ -18,7 +18,7 @@ function validRequestId(id) {
 }
 
 export async function load({ locals }) {
-  const { role } = requireAccount(locals);
+  const { role, name: userName } = requireAccount(locals);
 
   if (role === "client" && locals.freelancerRequests) {
     const requests = await locals.freelancerRequests.listForClient(
@@ -26,13 +26,18 @@ export async function load({ locals }) {
     );
     return {
       role,
+      userName,
       requests: requests.map((item) => {
         const accepted = item.status === "accepted";
+        const name = item.brief?.projectName;
         return {
           id: item.id,
+          projectName:
+            (typeof name === "string" && name.trim()) || item.brief?.purpose,
+          clientName: userName,
           brief: displayFields(requestFieldLabels, item.brief),
           status: accepted ? "accepted" : "pending",
-          preferredFreelancer: item.preferredFreelancer,
+          preferredFreelancerName: item.preferredFreelancer?.name,
           wireframeImages: item.wireframeImages,
           ...(accepted && {
             acceptedFreelancer: item.acceptedFreelancer,
@@ -44,28 +49,42 @@ export async function load({ locals }) {
   }
 
   if (role === "freelancer" && locals.freelancerRequests?.listForFreelancer) {
-    const requests = await locals.freelancerRequests.listForFreelancer(
-      locals.user.id,
-    );
+    const { requests, detailsAvailable } =
+      await locals.freelancerRequests.listForFreelancer(locals.user.id);
     return {
       role,
-      requests: requests.map(({ id, status, purpose, audience }) => ({
-        id,
-        status,
-        purpose,
-        audience,
-      })),
+      userName,
+      detailsAvailable,
+      requests: requests.map(
+        ({
+          id,
+          status,
+          projectName,
+          clientName,
+          preferredFreelancerName,
+          brief,
+          wireframeImages,
+        }) => ({
+          id,
+          status,
+          projectName,
+          clientName,
+          preferredFreelancerName,
+          brief: displayFields(requestFieldLabels, brief),
+          wireframeImages,
+        }),
+      ),
     };
   }
 
-  return { role };
+  return { role, userName };
 }
 
 export const actions = {
   accept: async ({ locals, request }) => {
     requireAccount(locals);
     if (locals.user.role !== "freelancer") {
-      return fail(403, { error: "Only freelancers can accept requests." });
+      return fail(403, { error: "Only freelancers can accept proposals." });
     }
     const repository = locals.freelancerRequests;
     if (!repository?.acceptForFreelancer) {
@@ -75,17 +94,17 @@ export const actions = {
 
     const requestId = (await request.formData()).get("requestId");
     if (!validRequestId(requestId)) {
-      return fail(400, { error: "Choose a request to accept." });
+      return fail(400, { error: "Choose a proposal to accept." });
     }
     try {
       if (!(await repository.acceptForFreelancer(locals.user.id, requestId))) {
         return fail(409, {
-          error: "This request is no longer available to accept.",
+          error: "This proposal is no longer available to accept.",
         });
       }
     } catch {
       return fail(503, {
-        error: "The request could not be accepted. Please try again.",
+        error: "The proposal could not be accepted. Please try again.",
       });
     }
     return { acceptedRequestId: requestId };

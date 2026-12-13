@@ -78,6 +78,23 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
       [project],
     );
     await as(owner);
+    for (const column of ["client_id", "name", "description"]) {
+      await assert.rejects(
+        db.query(`update public.projects set ${column}=${column} where id=$1`, [
+          project,
+        ]),
+        (error) => error.code === "42501",
+      );
+    }
+    assert.equal(
+      (
+        await db.query(
+          "update public.projects set progress=25 where id=$1 returning progress",
+          [project],
+        )
+      ).rows[0].progress,
+      25,
+    );
     await db.exec("begin");
     const created = await db.query(
       "insert into public.projects(owner_id,client_id,name,description,status,progress,deadline) values($1,$2,'Created through workspace','','Planning',0,null) returning id",
@@ -128,8 +145,20 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
     await as(client);
     const request = (
       await db.query(
-        'insert into public.freelancer_requests(client_id,submission_id,brief,preferred_freelancer_id) values($1,gen_random_uuid(),\'{"purpose":"Website","audience":"Clients"}\',$2) returning id',
-        [client, owner],
+        "insert into public.freelancer_requests(client_id,submission_id,brief,preferred_freelancer_id) values($1,gen_random_uuid(),$3,$2) returning id",
+        [
+          client,
+          owner,
+          {
+            purpose: "Website",
+            audience: "Clients",
+            projectName: "  Client Portal  ",
+            personas: "Returning customers",
+            sitemap: "Home, Bookings",
+            wireframes: "Show availability first",
+            internal: "Not part of the proposal",
+          },
+        ],
       )
     ).rows[0].id;
     // The idempotency key prevents duplicate rows; callers cannot submit as another client.
@@ -168,6 +197,11 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
         .rows.length,
       0,
     );
+    assert.equal(
+      (await db.query("select * from public.freelancer_proposals()")).rows
+        .length,
+      0,
+    );
     await as(client);
     await db.query(
       "update public.freelancer_requests set ready=true where id=$1",
@@ -183,7 +217,32 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
         .rows.length,
       1,
     );
+    assert.deepEqual(
+      (await db.query("select * from public.freelancer_proposals()")).rows,
+      [
+        {
+          id: request,
+          status: "pending",
+          project_name: "Client Portal",
+          client_name: "Person 2",
+          preferred_freelancer_name: "Person 0",
+          brief: {
+            purpose: "Website",
+            audience: "Clients",
+            personas: "Returning customers",
+            sitemap: "Home, Bookings",
+            wireframes: "Show availability first",
+          },
+          wireframe_images: [],
+        },
+      ],
+    );
     await as(other);
+    assert.equal(
+      (await db.query("select * from public.freelancer_proposals()")).rows
+        .length,
+      0,
+    );
     assert.equal(
       (
         await db.query("select public.accept_freelancer_request($1) as ok", [
@@ -224,6 +283,15 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
       false,
     );
     await as(client);
+    assert.deepEqual(
+      (
+        await db.query(
+          "select name, description from public.projects where request_id=$1",
+          [request],
+        )
+      ).rows,
+      [{ name: "Client Portal", description: "Website" }],
+    );
     assert.equal(
       (
         await db.query(
@@ -314,7 +382,25 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
       "update public.freelancer_requests set ready=true where id=$1",
       [uploadRequest],
     );
+    assert.equal(
+      (await db.query("select * from public.freelancer_proposals()")).rows
+        .length,
+      0,
+    );
     await as(owner);
+    const {
+      rows: [openProposal],
+    } = await db.query(
+      "select * from public.freelancer_proposals() where id=$1",
+      [uploadRequest],
+    );
+    assert.equal(openProposal.project_name, "Upload test");
+    assert.equal(openProposal.status, "pending");
+    assert.equal(openProposal.wireframe_images[0].object_path, path);
+    assert.equal(
+      (await db.query("select * from storage.objects")).rows.length,
+      1,
+    );
     await db.query("select public.accept_freelancer_request($1)", [
       uploadRequest,
     ]);
@@ -322,11 +408,30 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
       (await db.query("select * from storage.objects")).rows.length,
       1,
     );
+    await as(other);
+    assert.equal(
+      (await db.query("select * from storage.objects")).rows.length,
+      0,
+    );
+    assert.equal(
+      (await db.query("select * from public.freelancer_proposals()")).rows
+        .length,
+      0,
+    );
+    await as(owner);
     await db.query(
       "insert into public.messages(project_id,sender_id,content) values($1,$2,'Owner update')",
       [project, owner],
     );
     await as(client);
+    assert.equal(
+      (
+        await db.query("select name from public.projects where request_id=$1", [
+          uploadRequest,
+        ])
+      ).rows[0].name,
+      "Upload test",
+    );
     assert.equal(
       (
         await db.query("select * from public.project_message_feed($1)", [

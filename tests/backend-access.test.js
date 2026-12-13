@@ -85,6 +85,58 @@ test("verified request actors use RPCs that enforce ownership and atomic assignm
   ]);
 });
 
+test("freelancer proposals use summaries only when the full RPC is missing", async () => {
+  const calls = [];
+  let code = "PGRST202";
+  const { requests } = requestProvider(
+    {
+      rpc(name) {
+        calls.push(name);
+        return name === "freelancer_proposals"
+          ? { data: null, error: { code } }
+          : {
+              data: [
+                {
+                  id: "proposal",
+                  status: "pending",
+                  purpose: "Appointment booking",
+                  audience: "Local customers",
+                },
+              ],
+              error: null,
+            };
+      },
+    },
+    { id: "f", role: "freelancer" },
+  );
+  assert.deepEqual(await requests.listForFreelancer("f"), {
+    detailsAvailable: false,
+    requests: [
+      {
+        id: "proposal",
+        status: "pending",
+        projectName: "Appointment booking",
+        clientName: null,
+        preferredFreelancerName: null,
+        brief: { purpose: "Appointment booking", audience: "Local customers" },
+        wireframeImages: [],
+      },
+    ],
+  });
+  assert.deepEqual(calls, [
+    "freelancer_proposals",
+    "freelancer_request_summaries",
+  ]);
+
+  code = "42501";
+  calls.length = 0;
+  await assert.rejects(requests.listForFreelancer("f"), {
+    message: "Database operation failed",
+    cause: { code: "42501" },
+  });
+  assert.deepEqual(calls, ["freelancer_proposals"]);
+});
+
 test("project guard combines ownership filters with RLS and refuses missing projects", async () => {
   const filters = [];
   const query = {
@@ -163,4 +215,58 @@ test("project writes stop before mutation when the assigned project is not visib
       { status: 404 },
     );
   }
+});
+
+test("project edits save editable details and ignore submitted fixed fields", async () => {
+  const filters = [];
+  let payload;
+  const query = {
+    update(values) {
+      payload = values;
+      return this;
+    },
+    eq(...args) {
+      filters.push(args);
+      return this;
+    },
+    select() {
+      return this;
+    },
+    single: async () => ({ data: { id: "project-1" }, error: null }),
+  };
+  const fields = new FormData();
+  for (const [field, value] of Object.entries({
+    kind: "project-edit",
+    id: "project-1",
+    status: "In progress",
+    progress: "25",
+    deadline: "2026-12-20",
+    client_id: "another-client",
+    name: "Changed title",
+    description: "Changed description",
+  }))
+    fields.set(field, value);
+
+  assert.equal(
+    await mutateProject(
+      {
+        from(table) {
+          assert.equal(table, "projects");
+          return query;
+        },
+      },
+      { id: "freelancer-1", role: "freelancer" },
+      fields,
+    ),
+    "/projects?project=project-1",
+  );
+  assert.deepEqual(payload, {
+    deadline: "2026-12-20",
+    status: "In progress",
+    progress: 25,
+  });
+  assert.deepEqual(filters, [
+    ["id", "project-1"],
+    ["owner_id", "freelancer-1"],
+  ]);
 });

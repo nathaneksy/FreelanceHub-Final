@@ -26,7 +26,7 @@ export interface ClientAccountFlow {
 export type FreelancerRequestBrief = Record<
   keyof typeof import("../request-flow.js").requestFieldLabels,
   string
->;
+> & { projectName?: string };
 
 export interface FreelancerOption {
   id: string;
@@ -69,14 +69,18 @@ export interface FreelancerRequestRepository {
     }[]
   >;
   /** Pending requests open to this freelancer and requests they already accepted. */
-  listForFreelancer(freelancerId: string): Promise<
-    {
+  listForFreelancer(freelancerId: string): Promise<{
+    detailsAvailable: boolean;
+    requests: {
       id: string;
       status: FreelancerRequestStatus;
-      purpose: string;
-      audience: string;
-    }[]
-  >;
+      projectName: string;
+      clientName: string | null;
+      preferredFreelancerName: string | null;
+      brief: Partial<FreelancerRequestBrief>;
+      wireframeImages: { id: string; name: string; url: string | null }[];
+    }[];
+  }>;
   /** Atomically claim a pending, eligible request. Return false when unavailable. */
   acceptForFreelancer(
     freelancerId: string,

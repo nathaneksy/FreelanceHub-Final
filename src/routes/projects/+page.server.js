@@ -1,16 +1,37 @@
 import { AccessError, requireAccount } from "../../lib/server/access.js";
 import { redirect, fail, error } from "@sveltejs/kit";
-import { projectWorkspace, mutateProject } from "../../lib/server/projects.js";
+import {
+  loadRequestForm,
+  submitFreelancerRequest,
+} from "../../lib/server/freelancer-requests.js";
+import {
+  projectWorkspace,
+  mutateProject,
+  InputError,
+} from "../../lib/server/projects.js";
 export async function load({ locals, url }) {
   requireAccount(locals);
   try {
-    return await projectWorkspace(locals.supabase, locals.user, url);
+    const workspace = await projectWorkspace(locals.supabase, locals.user, url);
+    if (
+      locals.user.role === "client" &&
+      workspace.view === "projects" &&
+      !workspace.project
+    ) {
+      return {
+        ...workspace,
+        requestForm: await loadRequestForm(locals.freelancerDirectory),
+      };
+    }
+    return workspace;
   } catch (e) {
     if (e instanceof AccessError) error(e.status, e.message);
     error(503, "Projects could not be loaded. Please retry.");
   }
 }
 export const actions = {
+  request: (event) =>
+    submitFreelancerRequest(event, { requireProjectName: true }),
   mutate: async ({ locals, request }) => {
     requireAccount(locals);
     let outcome;

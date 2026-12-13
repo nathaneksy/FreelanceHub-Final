@@ -78,8 +78,8 @@ test("session binding trusts verified profile, and expired sessions remain anony
 test("callback exchanges code, verifies identity and consumes only a safe destination", async () => {
   for (const [role, next, destination] of [
     ["client", "/#freelancer-request", "/#freelancer-request"],
-    ["freelancer", "/#freelancer-request", "/workspace"],
-    ["client", "https://attacker.example", "/workspace"],
+    ["freelancer", "/#freelancer-request", "/projects"],
+    ["client", "https://attacker.example", "/projects"],
   ]) {
     const e = event();
     e.locals.supabase = provider(role);
@@ -123,16 +123,19 @@ test("failed, missing or expired callback credentials cannot enter a private rou
   }
 });
 
-test("logout invokes the cookie-backed provider and does not report success on failure", async () => {
-  let calls = 0;
+test("logout returns home, account switching returns to login, and failure stays an error", async () => {
+  const calls = [];
   const e = event();
   e.locals.supabase = provider();
-  e.locals.supabase.auth.signOut = async () => {
-    calls++;
+  e.locals.supabase.auth.signOut = async (options) => {
+    calls.push(options);
     return { error: null };
   };
+  e.url = new URL("https://app.example/logout");
+  await assert.rejects(logout(e), { status: 303, location: "/" });
+  e.url.searchParams.set("intent", "switch-account");
   await assert.rejects(logout(e), { status: 303, location: "/login" });
-  assert.equal(calls, 1);
+  assert.deepEqual(calls, [undefined, { scope: "local" }]);
   e.locals.supabase.auth.signOut = async () => ({
     error: new Error("Provider unavailable"),
   });
