@@ -66,7 +66,7 @@ test("registration trims values and never forwards arbitrary privileges", async 
     let calls = 0;
     const register = async (input) => {
       calls++;
-      assert.deepEqual(input, { ...details, returnTo: "/workspace" });
+      assert.deepEqual(input, { ...details, returnTo: "/projects" });
       return "signed-in";
     };
     const e = event(
@@ -92,7 +92,7 @@ test("registration trims values and never forwards arbitrary privileges", async 
     }
     await assert.rejects(actions.default(e), {
       status: 303,
-      location: "/workspace",
+      location: "/projects",
     });
     assert.equal(calls, 1);
   }

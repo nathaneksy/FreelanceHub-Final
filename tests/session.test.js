@@ -78,8 +78,8 @@ test("session binding trusts verified profile, and expired sessions remain anony
 test("callback exchanges code, verifies identity and consumes only a safe destination", async () => {
   for (const [role, next, destination] of [
     ["client", "/#freelancer-request", "/#freelancer-request"],
-    ["freelancer", "/#freelancer-request", "/workspace"],
-    ["client", "https://attacker.example", "/workspace"],
+    ["freelancer", "/#freelancer-request", "/projects"],
+    ["client", "https://attacker.example", "/projects"],
   ]) {
     const e = event();
     e.locals.supabase = provider(role);
