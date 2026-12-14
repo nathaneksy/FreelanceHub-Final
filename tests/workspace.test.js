@@ -10,11 +10,15 @@ test("the workspace redirects visitors without a verified user to login", async 
   });
 });
 
-test("the workspace uses the verified account role", async () => {
+test("the workspace uses the verified account role and display name", async () => {
   for (const role of ["client", "freelancer"]) {
     assert.deepEqual(
-      await load({ locals: { user: { role, email: "account@example.com" } } }),
-      { role },
+      await load({
+        locals: {
+          user: { role, name: "Test Account", email: "account@example.com" },
+        },
+      }),
+      { role, userName: "Test Account" },
     );
   }
 });
@@ -55,13 +59,20 @@ test("only an eligible freelancer can accept and only the client can save the gu
       return rows.filter((item) => item.clientId === clientId);
     },
     async listForFreelancer(freelancerId) {
-      return rows
+      const requests = rows
         .filter(
           (item) =>
             eligible(item, freelancerId) ||
             item.acceptedFreelancer?.id === freelancerId,
         )
-        .map((item) => ({ ...item, ...item.brief }));
+        .map((item) => ({
+          ...item,
+          projectName: item.brief.projectName || item.brief.purpose,
+          clientName: "Test Client",
+          preferredFreelancerName: item.preferredFreelancer?.name ?? null,
+          wireframeImages: [],
+        }));
+      return { requests, detailsAvailable: true };
     },
     async acceptForFreelancer(freelancerId, requestId) {
       const item = rows.find((record) => record.id === requestId);
@@ -134,8 +145,17 @@ test("only an eligible freelancer can accept and only the client can save the gu
     {
       id: row.id,
       status: "accepted",
-      purpose: "Build a portfolio",
-      audience: "Local employers",
+      projectName: "Build a portfolio",
+      clientName: "Test Client",
+      preferredFreelancerName: "Example Freelancer",
+      brief: {
+        purpose: "Build a portfolio",
+        audience: "Local employers",
+        personas: "",
+        sitemap: "",
+        wireframes: "",
+      },
+      wireframeImages: [],
     },
   );
 

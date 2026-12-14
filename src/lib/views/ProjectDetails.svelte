@@ -1,4 +1,5 @@
 <script>
+  import { page } from "$app/state";
   import Action from "../Action.svelte";
   import ProjectForm from "../ProjectForm.svelte";
   import WorkForm from "../WorkForm.svelte";
@@ -6,7 +7,6 @@
   let u = $derived(data.user),
     owner = $derived(data.owner),
     view = $derived(data.view),
-    clients = $derived(data.clients),
     projects = $derived(data.projects),
     p = $derived(data.project),
     tasks = $derived(data.tasks),
@@ -21,8 +21,11 @@
   );
 </script>
 
-<a class="back" href={"/demo?view=projects" + (owner ? "" : "&role=client")}
-  >← All projects</a
+<a
+  class="back"
+  href={page.url.pathname +
+    "?view=projects" +
+    (data.isPreview && !owner ? "&role=client" : "")}>← All projects</a
 >
 <div class="page-heading">
   <div>
@@ -39,9 +42,22 @@
   ></progress>
 </div>
 {#if owner}<details class="panel">
-    <summary>Edit project details</summary><ProjectForm {clients} {p} /><Action
-      kind="project-archive"
-      project={p.id}
+    <summary>Edit project details</summary>
+    <dl class="fixed-project-details">
+      <div>
+        <dt>Client</dt>
+        <dd>{p.client_name}</dd>
+      </div>
+      <div>
+        <dt>Project name</dt>
+        <dd>{p.name}</dd>
+      </div>
+      <div>
+        <dt>Description</dt>
+        <dd>{p.description || "No description provided."}</dd>
+      </div>
+    </dl>
+    <ProjectForm {p} /><Action kind="project-archive" project={p.id}
       ><button class="text-button danger">Archive project</button></Action
     >
   </details>{/if}
@@ -134,3 +150,24 @@
     >
   </section>
 </div>
+
+<style>
+  .fixed-project-details {
+    display: grid;
+    gap: 0.875rem;
+    margin: 0.75rem 0 1.25rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .fixed-project-details dt {
+    margin-bottom: 0.25rem;
+    font-weight: 700;
+  }
+
+  .fixed-project-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+</style>

@@ -1,7 +1,8 @@
 <script>
+  import { page } from "$app/state";
   import Action from "../Action.svelte";
   import Field from "../Field.svelte";
-  let { data } = $props();
+  let { data, form = null } = $props();
   let u = $derived(data.user),
     owner = $derived(data.owner),
     view = $derived(data.view),
@@ -69,9 +70,16 @@
               Share this code privately with {c.email}. They must register using
               that email.
             </p>
-            <code class="invite">{c.invite}</code><a
-              href={"/login?invite=" + c.invite}>Open registration link ↗</a
+            <Action kind="invite" id={c.id}
+              ><button>Generate a 7-day invitation</button></Action
             >
+            {#if form?.clientId === c.id && form?.invitation}<code
+                class="invite">{form.invitation}</code
+              >
+              <p>
+                Share this code privately. The client signs in with the matching
+                email and pastes it in Profile settings.
+              </p>{/if}
           </details>{/if}
         <Action kind="client-archive" id={c.id}
           ><button class="text-button danger">Archive client</button></Action

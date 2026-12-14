@@ -18,6 +18,12 @@
   <section class="auth-form">
     {#if data.accountsAvailable}
       <h2>Log in</h2>
+      {#if data.emailLinkFailed}
+        <p role="alert" class="alert">
+          That email link could not be verified. Request a new link and open it
+          in the same browser.
+        </p>
+      {/if}
       {#if form?.error}<p role="alert" class="alert">{form.error}</p>{/if}
       <form method="POST">
         <label
@@ -40,11 +46,12 @@
         >
         <button type="submit">Log in</button>
       </form>
+      <p><a href="/forgot-password">Forgot Password</a></p>
       <p>
         <a
           href={data.returningToRequest
             ? requestAccountUrl("/register")
-            : "/register"}>Create a client account</a
+            : "/register"}>Create an account</a
         >
       </p>
     {:else}

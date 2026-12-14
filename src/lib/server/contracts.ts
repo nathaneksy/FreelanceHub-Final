@@ -1,4 +1,4 @@
-/** Integration targets for the server providers. */
+/** Current server-provider contracts. See docs/BACKEND_WORKFLOW.md. */
 export type Role = "freelancer" | "client";
 export interface User {
   id: string;
@@ -6,29 +6,16 @@ export interface User {
   email: string;
   role: Role;
 }
-export interface AuthProvider {
-  getUser(request: Request): Promise<User | null>;
-  register(input: {
-    name: string;
-    email: string;
-    password: string;
-    invitation?: string;
-  }): Promise<void>;
-  signIn(input: { email: string; password: string }): Promise<void>;
-  signOut(request: Request): Promise<void>;
-}
-export interface WorkspaceRepository {
-  listClients(ownerId: string): Promise<unknown[]>;
-  listProjects(user: User): Promise<unknown[]>;
-  getProject(user: User, projectId: string): Promise<unknown | null>;
-  listVisibleWork(user: User, projectId: string): Promise<unknown[]>;
-  listMessages(user: User, projectId: string): Promise<unknown[]>;
-}
-
 /** Request-scoped. Successful outcomes mean the adapter has set session cookies. */
 export interface ClientAccountFlow {
   signIn(input: { email: string; password: string }): Promise<User | null>;
   registerClient(input: {
+    name: string;
+    email: string;
+    password: string;
+    returnTo: string;
+  }): Promise<"signed-in" | "confirmation-required" | "rejected">;
+  registerFreelancer(input: {
     name: string;
     email: string;
     password: string;
@@ -39,7 +26,7 @@ export interface ClientAccountFlow {
 export type FreelancerRequestBrief = Record<
   keyof typeof import("../request-flow.js").requestFieldLabels,
   string
->;
+> & { projectName?: string };
 
 export interface FreelancerOption {
   id: string;
@@ -82,14 +69,18 @@ export interface FreelancerRequestRepository {
     }[]
   >;
   /** Pending requests open to this freelancer and requests they already accepted. */
-  listForFreelancer(freelancerId: string): Promise<
-    {
+  listForFreelancer(freelancerId: string): Promise<{
+    detailsAvailable: boolean;
+    requests: {
       id: string;
       status: FreelancerRequestStatus;
-      purpose: string;
-      audience: string;
-    }[]
-  >;
+      projectName: string;
+      clientName: string | null;
+      preferredFreelancerName: string | null;
+      brief: Partial<FreelancerRequestBrief>;
+      wireframeImages: { id: string; name: string; url: string | null }[];
+    }[];
+  }>;
   /** Atomically claim a pending, eligible request. Return false when unavailable. */
   acceptForFreelancer(
     freelancerId: string,
@@ -102,5 +93,5 @@ export interface FreelancerRequestRepository {
     styleGuide: RequestStyleGuide,
   ): Promise<boolean>;
 }
-// Agree on schema/IDs, then replace unknown results with shared domain types
-// and add explicit mutation methods. Keep authorization in the server layer.
+// All persisted IDs are UUID strings. Bind providers to the verified request user.
+// Ownership and assignment are enforced by request guards and database RLS/RPCs.

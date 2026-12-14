@@ -1,4 +1,5 @@
 <script>
+  import { page } from "$app/state";
   import Action from "../Action.svelte";
   import Field from "../Field.svelte";
   let { data } = $props();
@@ -29,3 +30,12 @@
     <button>Save profile</button></Action
   >
 </section>
+
+{#if u.role === "client"}<section class="panel narrow">
+    <h2>Link a client invitation</h2>
+    <Action kind="claim-invite"
+      ><Field label="Invitation code" name="token" required /><button
+        >Link my account</button
+      ></Action
+    >
+  </section>{/if}
