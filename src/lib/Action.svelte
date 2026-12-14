@@ -20,7 +20,7 @@
     name="id"
     value={id}
   /><input type="hidden" name="project_id" value={project} />
-  <fieldset disabled aria-label="Saving unavailable until backend integration">
+  <fieldset aria-label="Saving unavailable until backend integration">
     {@render children()}
   </fieldset>
 </form>
