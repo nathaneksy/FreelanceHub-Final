@@ -1,8 +1,9 @@
-<script>
+<script lang="ts">
+  import type { WorkspaceProps } from "../models.ts";
   import { page } from "$app/state";
   import FreelancerRequest from "../FreelancerRequest.svelte";
   import ProjectForm from "../ProjectForm.svelte";
-  let { data, form } = $props();
+  let { data, form }: WorkspaceProps = $props();
   let u = $derived(data.user),
     owner = $derived(data.owner),
     view = $derived(data.view),

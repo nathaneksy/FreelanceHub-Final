@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { actions, load } from "../src/routes/workspace/+page.server.js";
-import { requestFieldLimit } from "../src/lib/request-flow.js";
+import { actions, load } from "../src/routes/workspace/+page.server.ts";
+import { requestFieldLimit } from "../src/lib/request-flow.ts";
 
 test("the workspace redirects visitors without a verified user to login", async () => {
   await assert.rejects(load({ locals: { user: null } }), {

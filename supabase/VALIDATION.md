@@ -1,3 +1,5 @@
+> Historical December 11 evidence. For final December 15 results, see [the QA report](../docs/QA_REPORT.md).
+
 # Backend validation — December 11, 2026
 
 Branch: `feature/shared-backend-workflow`, based on main's merged Supabase integration. These results cover the Card 2 follow-up; registration changes in PR #2 are reviewed separately.

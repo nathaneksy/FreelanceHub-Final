@@ -1,8 +1,14 @@
-<script>
+<script lang="ts">
   import FreelancerRequest from "../lib/FreelancerRequest.svelte";
-  import { dashboardUrl } from "../lib/request-flow.js";
+  import { dashboardUrl } from "../lib/request-flow.ts";
 
-  let { data, form } = $props();
+  let {
+    data,
+    form,
+  }: {
+    data: Awaited<ReturnType<typeof import("./+page.server.ts").load>>;
+    form?: import("../lib/models.ts").FormFeedback | null;
+  } = $props();
 </script>
 
 <svelte:head>
@@ -19,7 +25,7 @@
   {/if}
 </header>
 
-<main class="home">
+<main id="main-content" tabindex="-1" class="home">
   <section class="intro" aria-labelledby="intro-heading">
     <h1 id="intro-heading">Work together from kickoff to delivery.</h1>
     <p>

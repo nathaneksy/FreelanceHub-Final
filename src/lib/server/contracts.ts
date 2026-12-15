@@ -24,7 +24,7 @@ export interface ClientAccountFlow {
 }
 
 export type FreelancerRequestBrief = Record<
-  keyof typeof import("../request-flow.js").requestFieldLabels,
+  keyof typeof import("../request-flow.ts").requestFieldLabels,
   string
 > & { projectName?: string };
 
@@ -41,7 +41,7 @@ export interface FreelancerDirectory {
 export type FreelancerRequestStatus = "pending" | "accepted";
 
 export type RequestStyleGuide = Record<
-  keyof typeof import("../request-flow.js").styleGuideFieldLabels,
+  keyof typeof import("../request-flow.ts").styleGuideFieldLabels,
   string
 >;
 

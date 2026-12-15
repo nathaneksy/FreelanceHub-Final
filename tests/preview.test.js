@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { previewWorkspace } from "../src/lib/server/preview.js";
-import { backendStatus, unavailableAction } from "../src/lib/server/backend.js";
+import { previewWorkspace } from "../src/lib/server/preview.ts";
+import { backendStatus, unavailableAction } from "../src/lib/server/backend.ts";
 test("client preview omits internal work and contact records", () => {
   const data = previewWorkspace(
     new URLSearchParams({ role: "client", project: "1", view: "clients" }),
@@ -10,7 +10,7 @@ test("client preview omits internal work and contact records", () => {
   assert.equal(data.view, "overview");
   assert.deepEqual(data.clients, []);
   assert.equal(data.tasks.length, 1);
-  assert.equal(data.tasks[0].visible, 1);
+  assert.equal(data.tasks[0].visible, true);
   assert.equal(data.canWrite, false);
 });
 test("preview requests cannot mutate the shared fixture", () => {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { actions, load } from "../src/routes/register/+page.server.js";
+import { actions, load } from "../src/routes/register/+page.server.ts";
 
 const details = {
   name: "Test Client",

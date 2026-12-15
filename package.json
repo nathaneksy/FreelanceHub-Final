@@ -12,8 +12,11 @@
     "test:e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "validate": "npm run format:check && npm run check && npm test && npm run build",
-    "backend:check": "node --env-file-if-exists=.env scripts/check-backend.mjs"
+    "validate": "npm run source:check && npm run format:check && npm run check && npm test && npm run build",
+    "backend:check": "node --env-file-if-exists=.env scripts/check-backend.mjs",
+    "source:check": "node scripts/check-source.mjs",
+    "test:integration": "playwright test --config playwright.integration.config.js",
+    "audit:performance": "node scripts/audit-performance.mjs"
   },
   "engines": {
     "node": ">=24 <25"
@@ -23,11 +26,14 @@
     "@supabase/supabase-js": "^2.120.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.6.3",
     "@playwright/test": "^1.64.1",
     "@sveltejs/adapter-node": "^6.0.1",
     "@sveltejs/kit": "^3.1.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@types/node": "^24.19.5",
+    "lighthouse": "^13.8.0",
     "prettier": "^3.9.10",
     "prettier-plugin-svelte": "^3.0.0",
     "svelte": "^5.57.3",

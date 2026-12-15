@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {
   SignupError,
   signupDiagnostic,
-} from "../src/lib/server/signup-errors.js";
-import { actions } from "../src/routes/register/+page.server.js";
+} from "../src/lib/server/signup-errors.ts";
+import { actions } from "../src/routes/register/+page.server.ts";
 
 test("signup diagnostics preserve upstream status without logging raw errors", () => {
   assert.deepEqual(

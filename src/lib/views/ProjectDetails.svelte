@@ -1,14 +1,15 @@
-<script>
+<script lang="ts">
+  import type { WorkspaceProps } from "../models.ts";
   import { page } from "$app/state";
   import Action from "../Action.svelte";
   import ProjectForm from "../ProjectForm.svelte";
   import WorkForm from "../WorkForm.svelte";
-  let { data } = $props();
+  let { data }: WorkspaceProps = $props();
   let u = $derived(data.user),
     owner = $derived(data.owner),
     view = $derived(data.view),
     projects = $derived(data.projects),
-    p = $derived(data.project),
+    p = $derived(data.project!),
     tasks = $derived(data.tasks),
     messages = $derived(data.messages);
   let active = $derived(

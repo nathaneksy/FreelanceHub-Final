@@ -10,8 +10,8 @@ Status: implemented baseline from merged main, documented for team review on Dec
 | Routes, roles, developer accounts     | Route matrix below; common account guards; database profiles and RLS                            | Review public Freelancer signup versus Card 3's earlier invitation/approval wording                        |
 | Request fields, assignments, statuses | Field and transition contracts below; atomic acceptance RPC                                     | Confirm that pending/accepted is the intended MVP; rejection/cancellation/reassignment are not implemented |
 | Storage and migrations                | Three ordered SQL migrations in `supabase/migrations`; PGlite policy tests                      | Track which migrations are applied on the hosted project; never rerun initial creation there               |
-| Auth and server sessions              | `hooks.server.js` → `session.js`; verified Auth identity plus profile; PKCE callback and logout | Run hosted email, token refresh and multi-user acceptance with controlled test accounts                    |
-| Shared access checks                  | `access.js`, request-bound providers, project guards, database RLS and protected RPCs           | Review policy tests with the role/route contract                                                           |
+| Auth and server sessions              | `hooks.server.ts` → `session.ts`; verified Auth identity plus profile; PKCE callback and logout | Run hosted email, token refresh and multi-user acceptance with controlled test accounts                    |
+| Shared access checks                  | `access.ts`, request-bound providers, project guards, database RLS and protected RPCs           | Review policy tests with the role/route contract                                                           |
 | Setup and teammate connectivity       | `supabase/README.md`, `npm run backend:check`, validation record                                | Each teammate runs the read-only check and reports success or sanitized failures                           |
 
 ## Provider and identity

@@ -1,7 +1,17 @@
-<script>
-  import { requestFieldLabels } from "../request-flow.js";
+<script lang="ts">
+  import type { Proposal } from "../models.ts";
+  import type { Snippet } from "svelte";
+  import { requestFieldLabels } from "../request-flow.ts";
 
-  let { proposal, initiallyOpen = false, children } = $props();
+  let {
+    proposal,
+    initiallyOpen = false,
+    children,
+  }: {
+    proposal: Proposal;
+    initiallyOpen?: boolean;
+    children?: Snippet;
+  } = $props();
 </script>
 
 <details class="proposal" open={initiallyOpen}>

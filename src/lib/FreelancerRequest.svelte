@@ -1,4 +1,9 @@
-<script>
+<script lang="ts">
+  import type { enhance as enhanceType } from "$app/forms";
+  type SubmitFunction = NonNullable<Parameters<typeof enhanceType>[1]>;
+  import type { FormFeedback, RequestForm } from "./models.ts";
+  type StoredImage = { name: string; type: string; data: string };
+
   import { enhance } from "$app/forms";
   import { onMount, tick } from "svelte";
   import {
@@ -13,7 +18,7 @@
     wireframeImageLimit,
     wireframeImageSize,
     wireframeImageTypes,
-  } from "./request-flow.js";
+  } from "./request-flow.ts";
 
   let {
     signedIn,
@@ -22,6 +27,13 @@
     result,
     action = "?/request",
     dashboard = false,
+  }: {
+    signedIn: boolean;
+    submissionId: string;
+    freelancers: RequestForm["freelancers"];
+    result?: FormFeedback | null;
+    action?: string;
+    dashboard?: boolean;
   } = $props();
 
   const draftKey = $derived(
@@ -55,18 +67,18 @@
     },
   ];
 
-  let draft = $state({});
+  let draft = $state<Record<string, string>>({});
   let draftId = $state("");
   let notesOpen = $state(false);
   let preferredFreelancerId = $state("");
-  let imageInput = $state();
-  let images = $state([]);
+  let imageInput = $state<HTMLInputElement>();
+  let images = $state<File[]>([]);
   let imageError = $state("");
   let draftWarning = $state("");
   let submitting = $state(false);
   let restored = $state(false);
   let promptOpen = $state(false);
-  let promptHeading = $state();
+  let promptHeading = $state<HTMLElement>();
 
   onMount(() => {
     try {
@@ -91,7 +103,7 @@
       }
       if (Array.isArray(saved?.[wireframeImageField])) {
         const savedImages = saved[wireframeImageField].map(
-          ({ name, type, data }) =>
+          ({ name, type, data }: StoredImage) =>
             new File(
               [
                 Uint8Array.from(atob(data), (character) =>
@@ -109,20 +121,20 @@
     }
   });
 
-  function setImages(files) {
+  function setImages(files: File[]) {
     const selection = new DataTransfer();
     for (const file of files) selection.items.add(file);
-    imageInput.files = selection.files;
+    if (imageInput) imageInput.files = selection.files;
     images = files;
   }
 
-  function chooseImages(event) {
-    const selected = Array.from(event.currentTarget.files);
+  function chooseImages(event: Event & { currentTarget: HTMLInputElement }) {
+    const selected = Array.from(event.currentTarget.files ?? []);
     imageError = wireframeImageError(selected);
     setImages(imageError ? images : selected);
   }
 
-  function storeImage(file) {
+  function storeImage(file: File): Promise<StoredImage> {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(reader.error);
@@ -130,13 +142,13 @@
         resolve({
           name: file.name,
           type: file.type,
-          data: reader.result.split(",")[1],
+          data: String(reader.result).split(",")[1],
         });
       reader.readAsDataURL(file);
     });
   }
 
-  async function submitRequest({ formData, cancel }) {
+  const submitRequest: SubmitFunction = async ({ formData, cancel }) => {
     if (submitting) {
       cancel();
       return;
@@ -145,7 +157,7 @@
     submitting = true;
 
     try {
-      const values = Object.fromEntries(formData);
+      const values: Record<string, unknown> = Object.fromEntries(formData);
       values[wireframeImageField] = await Promise.all(images.map(storeImage));
       sessionStorage.setItem(draftKey, JSON.stringify(values));
       draftWarning = "";
@@ -179,7 +191,7 @@
         submitting = false;
       }
     };
-  }
+  };
 </script>
 
 <section
@@ -228,7 +240,9 @@
       {/if}
       {#each fields as { name, hint } (name)}
         <div class="request-field">
-          <label for={"brief-" + name}>{requestFieldLabels[name]}</label>
+          <label for={"brief-" + name}
+            >{(requestFieldLabels as Record<string, string>)[name]}</label
+          >
           <p id={"brief-hint-" + name}>{hint}</p>
           <textarea
             id={"brief-" + name}

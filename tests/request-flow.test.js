@@ -4,16 +4,16 @@ import { randomUUID } from "node:crypto";
 import {
   actions as requestActions,
   load as loadHomepage,
-} from "../src/routes/+page.server.js";
-import { actions as loginActions } from "../src/routes/login/+page.server.js";
-import { actions as projectActions } from "../src/routes/projects/+page.server.js";
-import { actions as registerActions } from "../src/routes/register/+page.server.js";
-import { load as loadWorkspace } from "../src/routes/workspace/+page.server.js";
+} from "../src/routes/+page.server.ts";
+import { actions as loginActions } from "../src/routes/login/+page.server.ts";
+import { actions as projectActions } from "../src/routes/projects/+page.server.ts";
+import { actions as registerActions } from "../src/routes/register/+page.server.ts";
+import { load as loadWorkspace } from "../src/routes/workspace/+page.server.ts";
 import {
   requestAccountUrl,
   requestDraftUrl,
   requestSubmittedUrl,
-} from "../src/lib/request-flow.js";
+} from "../src/lib/request-flow.ts";
 
 const client = { id: "client-1", role: "client" };
 const credentials = { email: "client@example.com", password: "test-password" };

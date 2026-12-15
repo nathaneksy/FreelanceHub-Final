@@ -1,12 +1,18 @@
-<script>
-  let { data, form } = $props();
+<script lang="ts">
+  let {
+    data,
+    form,
+  }: {
+    data: Awaited<ReturnType<typeof import("./+page.server.ts").load>>;
+    form?: import("../../lib/models.ts").FormFeedback | null;
+  } = $props();
 </script>
 
 <svelte:head>
   <title>Forgot Password | FreelanceHub</title>
 </svelte:head>
 
-<main class="auth">
+<main id="main-content" tabindex="-1" class="auth">
   <section class="auth-story">
     <a class="brand" href="/">f<span>FreelanceHub</span></a>
     <h1>Reset your password</h1>

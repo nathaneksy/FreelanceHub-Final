@@ -1,7 +1,8 @@
-<script>
+<script lang="ts">
+  import type { Project, Task } from "./models.ts";
   import Action from "./Action.svelte";
   import Field from "./Field.svelte";
-  let { p, t = {} } = $props();
+  let { p, t = {} }: { p: Pick<Project, "id">; t?: Partial<Task> } = $props();
 </script>
 
 <Action kind={t.id ? "task-edit" : "task"} id={t.id} project={p.id}>

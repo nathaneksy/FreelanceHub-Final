@@ -1,13 +1,19 @@
-<script>
+<script lang="ts">
   import {
     requestAccountUrl,
     requestDraftUrl,
-  } from "../../lib/request-flow.js";
+  } from "../../lib/request-flow.ts";
 
-  let { data, form } = $props();
+  let {
+    data,
+    form,
+  }: {
+    data: Awaited<ReturnType<typeof import("./+page.server.ts").load>>;
+    form?: import("../../lib/models.ts").FormFeedback | null;
+  } = $props();
 </script>
 
-<main class="auth">
+<main id="main-content" tabindex="-1" class="auth">
   <section class="auth-story">
     <a class="brand" href="/">f<span>FreelanceHub</span></a><span
       class="eyebrow">A SHARED HOME FOR GOOD WORK</span

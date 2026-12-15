@@ -1,10 +1,10 @@
-<script>
+<script lang="ts">
   import { page } from "$app/state";
 
   let isDemo = $derived(page.route.id === "/demo");
 </script>
 
-<main class="content">
+<main id="main-content" tabindex="-1" class="content">
   <span class="eyebrow">FREELANCEHUB</span>
   <h1>
     {page.status === 404
