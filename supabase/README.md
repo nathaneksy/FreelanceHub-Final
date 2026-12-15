@@ -13,12 +13,19 @@ In the project's SQL Editor, run each committed file once, in order:
 1. `migrations/202612090001_freelancehub.sql`
 2. `migrations/202612090002_message_feed.sql`
 3. `migrations/202612090003_project_insert_visibility.sql`
+4. `migrations/202612110001_request_project_name.sql`
+5. `migrations/202612110002_freelancer_proposals.sql`
+6. `migrations/202612110003_lock_project_details.sql`
+
+The last three migrations preserve proposal names, expose eligible proposal details with private image access, and lock project identity fields after creation. On an existing project, apply only migrations that have not already succeeded. Never rerun the initial schema migration or reset the shared database.
 
 These files create the schema, constraints, indexes, RLS policies, invitation/request RPCs, profile trigger, and private `wireframes` bucket. They target a fresh project and deliberately do not drop existing tables or use a destructive reset. If a project already contains a schema/users, stop and review an incremental migration/backfill instead. Existing Auth users created before the profile trigger need a controlled profile backfill.
 
 For a team using the Supabase CLI, link the development project and apply these versioned migrations through the team's normal migration workflow; do not mix unrecorded dashboard changes with migrations. Do not rerun a migration that has already succeeded. Each migration is transactional. If the first SQL Editor run fails, its transaction rolls back: inspect the error before retrying.
 
 ## 3. Configure Auth
+
+Basic email/password Auth is included in Supabase's Free plan. Open **Authentication → Sign In / Providers**, enable new-user signup, open **Email**, and enable the Email provider. For a dedicated development project, **Confirm email** can be off; keep it on and configure email delivery for public deployment. The default sender restricts delivery to authorized organization-member addresses. See [email delivery](https://supabase.com/docs/guides/auth/auth-smtp).
 
 Enable email/password authentication. Keep email confirmation enabled for the hosted project. Set Site URL to `http://127.0.0.1:5173` while developing and allow `http://127.0.0.1:5173/auth/callback` as a redirect. Add the exact deployed HTTPS callback when hosting is configured. Use the same hostname consistently: `localhost` and `127.0.0.1` do not share cookies. Test sign-up email delivery with two real test addresses you control; public email delivery limits can affect classroom testing.
 

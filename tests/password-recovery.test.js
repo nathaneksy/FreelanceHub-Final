@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { actions as forgot } from "../src/routes/forgot-password/+page.server.js";
-import { actions as reset } from "../src/routes/reset-password/+page.server.js";
-import { GET as callback } from "../src/routes/auth/callback/+server.js";
-import { recoveryCookie } from "../src/lib/server/password-recovery.js";
+import { actions as forgot } from "../src/routes/forgot-password/+page.server.ts";
+import { actions as reset } from "../src/routes/reset-password/+page.server.ts";
+import { GET as callback } from "../src/routes/auth/callback/+server.ts";
+import { recoveryCookie } from "../src/lib/server/password-recovery.ts";
 
 const user = { id: "account", role: "client" };
 const password = "New example password";

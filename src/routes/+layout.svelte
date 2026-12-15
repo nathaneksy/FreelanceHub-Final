@@ -1,6 +1,6 @@
-<script>
+<script lang="ts">
   import "../app.css";
-  let { children } = $props();
+  let { children }: { children: import("svelte").Snippet } = $props();
 </script>
 
 <svelte:head
@@ -9,4 +9,5 @@
     content="A shared home for your clients, project plans, and progress. Built with SvelteKit."
   /></svelte:head
 >
+<a class="skip-link" href="#main-content">Skip to main content</a>
 {@render children()}

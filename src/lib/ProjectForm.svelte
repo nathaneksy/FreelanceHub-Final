@@ -1,7 +1,9 @@
-<script>
+<script lang="ts">
+  import type { Client, Project } from "./models.ts";
   import Action from "./Action.svelte";
   import Field from "./Field.svelte";
-  let { clients, p = {} } = $props();
+  let { clients = [], p = {} }: { clients?: Client[]; p?: Partial<Project> } =
+    $props();
   const statuses = ["Planning", "In progress", "In review", "Completed"];
 </script>
 
@@ -11,7 +13,11 @@
       <Field label="Project name" name="name" required />
       <label>
         Client
-        <select name="client_id" value={clients.find((c) => !c.archived)?.id}>
+        <select
+          aria-label="Client"
+          name="client_id"
+          value={clients.find((c) => !c.archived)?.id}
+        >
           {#each clients.filter((c) => !c.archived) as c}
             <option value={c.id}>{c.name}</option>
           {/each}
@@ -20,7 +26,10 @@
     {/if}
     <Field label="Deadline" name="deadline" type="date" value={p.deadline} />
     <label
-      >Status<select name="status" value={p.status || "Planning"}
+      >Status<select
+        aria-label="Status"
+        name="status"
+        value={p.status || "Planning"}
         >{#each statuses as status}<option>{status}</option>{/each}</select
       ></label
     >

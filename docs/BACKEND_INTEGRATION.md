@@ -5,9 +5,9 @@ Supabase Auth, PostgreSQL, private Storage and server-side providers are impleme
 - [Local setup and migrations](../supabase/README.md)
 - [Validation evidence and hosted acceptance limits](../supabase/VALIDATION.md)
 - [Typed account/request provider contracts](../src/lib/server/contracts.ts)
-- [Request fields and safe return destinations](../src/lib/request-flow.js)
-- [Session binding](../src/lib/server/session.js)
-- [Shared access checks](../src/lib/server/access.js)
+- [Request fields and safe return destinations](../src/lib/request-flow.ts)
+- [Session binding](../src/lib/server/session.ts)
+- [Shared access checks](../src/lib/server/access.ts)
 
 Providers are bound to the verified user on each request. Do not pass form-submitted identities to them. Keep provider calls in server modules. Real mutations use the shared Supabase database and RLS; the fictional `/demo` stays read-only.
 

@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { load, actions } from "../src/routes/projects/+page.server.js";
-import { requestProvider } from "../src/lib/server/supabase.js";
-import { requireProjectAccess } from "../src/lib/server/access.js";
-import { mutateProject } from "../src/lib/server/projects.js";
+import { load, actions } from "../src/routes/projects/+page.server.ts";
+import { requestProvider } from "../src/lib/server/supabase.ts";
+import { requireProjectAccess } from "../src/lib/server/access.ts";
+import { mutateProject } from "../src/lib/server/projects.ts";
 
 for (const action of [load, actions.mutate]) {
   test(`projects ${action.name} rejects anonymous and unsupported roles before querying`, async () => {

@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bindBackend } from "../src/lib/server/session.js";
-import { verifiedAccount } from "../src/lib/server/supabase.js";
-import { GET as callback } from "../src/routes/auth/callback/+server.js";
-import { POST as logout } from "../src/routes/logout/+server.js";
+import { bindBackend } from "../src/lib/server/session.ts";
+import { verifiedAccount } from "../src/lib/server/supabase.ts";
+import { GET as callback } from "../src/routes/auth/callback/+server.ts";
+import { POST as logout } from "../src/routes/logout/+server.ts";
 const settings = {
   PUBLIC_SUPABASE_URL: "https://project.supabase.co",
   PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-publishable-key",

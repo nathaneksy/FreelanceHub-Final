@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import { enhance } from "$app/forms";
   import ProjectProposal from "../../lib/views/ProjectProposal.svelte";
   import WorkspaceLayout from "../../lib/views/WorkspaceLayout.svelte";
@@ -6,21 +6,29 @@
     dashboardUrl,
     requestFieldLimit,
     styleGuideFieldLabels,
-  } from "../../lib/request-flow.js";
+  } from "../../lib/request-flow.ts";
 
-  let { data, form } = $props();
+  let {
+    data,
+    form,
+  }: {
+    data: Awaited<ReturnType<typeof import("./+page.server.ts").load>>;
+    form?: import("../../lib/models.ts").FormFeedback | null;
+  } = $props();
   let isClient = $derived(data.role === "client");
 
-  function acceptRequest() {
+  const acceptRequest: NonNullable<Parameters<typeof enhance>[1]> = () => {
     return ({ result, update }) =>
       update({
-        refreshAll: result.type === "success" || result.status === 409,
+        refreshAll:
+          result.type === "success" ||
+          ("status" in result && result.status === 409),
       });
-  }
+  };
 
-  function saveStyleGuide() {
+  const saveStyleGuide: NonNullable<Parameters<typeof enhance>[1]> = () => {
     return ({ update }) => update({ reset: false });
-  }
+  };
 </script>
 
 <svelte:head>
@@ -79,7 +87,9 @@
                         {name}
                         rows="3"
                         maxlength={requestFieldLimit}
-                        value={request.styleGuide[name]}
+                        value={"styleGuide" in request
+                          ? request.styleGuide?.[name]
+                          : ""}
                       ></textarea>
                     </div>
                   {/each}

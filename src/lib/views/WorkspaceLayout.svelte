@@ -1,6 +1,7 @@
-<script>
+<script lang="ts">
+  import type { LayoutProps } from "../models.ts";
   import { page } from "$app/state";
-  import { dashboardUrl } from "../request-flow.js";
+  import { dashboardUrl } from "../request-flow.ts";
 
   let {
     name,
@@ -10,10 +11,10 @@
     isPreview = false,
     activeProjectCount = null,
     children,
-  } = $props();
+  }: LayoutProps = $props();
 
-  let accountMenu = $state();
-  let accountToggle = $state();
+  let accountMenu = $state<HTMLDetailsElement>();
+  let accountToggle = $state<HTMLElement>();
 
   let initial = $derived(name?.slice(0, 1).toUpperCase());
   let dashboardPath = $derived(isPreview ? page.url.pathname : dashboardUrl);
@@ -24,13 +25,17 @@
     ["settings", "Settings"],
   ]);
 
-  function closeOutside(event) {
-    if (accountMenu?.open && !accountMenu.contains(event.target)) {
+  function closeOutside(event: PointerEvent) {
+    if (
+      accountMenu?.open &&
+      event.target instanceof Node &&
+      !accountMenu.contains(event.target)
+    ) {
       accountMenu.open = false;
     }
   }
 
-  function closeOnEscape(event) {
+  function closeOnEscape(event: KeyboardEvent) {
     if (event.key === "Escape" && accountMenu?.open) {
       accountToggle?.focus();
       accountMenu.open = false;
@@ -114,7 +119,7 @@
         </details>
       {/if}
     </header>
-    <main class="content">
+    <main id="main-content" tabindex="-1" class="content">
       {@render children()}
 
       <footer>

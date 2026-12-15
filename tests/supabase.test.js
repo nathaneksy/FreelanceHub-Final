@@ -5,8 +5,8 @@ import {
   accountProvider,
   configured,
   makeClient,
-} from "../src/lib/server/supabase.js";
-import { mutateProject } from "../src/lib/server/projects.js";
+} from "../src/lib/server/supabase.ts";
+import { mutateProject } from "../src/lib/server/projects.ts";
 test("Supabase client rejects API endpoint URLs before making requests", () => {
   assert.throws(
     () =>

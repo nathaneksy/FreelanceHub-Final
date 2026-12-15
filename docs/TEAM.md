@@ -1,6 +1,6 @@
 # Team working agreement
 
-Initial project owner: Nathan Escujuri. Add the actual team members and GitHub usernames in the first team PR; no other names or accounts have been assumed.
+Initial project owner: Nathan Escujuri. Git history also includes Cameron Woodward, `amicode27`, `ameliarose003`, and `MakotoHirata`. These are Git author names, not a verified roster or assignment of responsibilities. Confirm preferred names/usernames and fill in responsibilities before presenting.
 
 | Area                          | Owner / reviewer |
 | ----------------------------- | ---------------- |
