@@ -29,18 +29,18 @@ If main advances while your PR is open, merge `origin/main` into your feature br
 
 ## Commands
 
-| Command                | Purpose                                           |
-| ---------------------- | ------------------------------------------------- |
-| `npm ci`               | Install the committed lockfile                    |
-| `npm run dev`          | Development server at port 5173                   |
-| `npm run format`       | Apply shared Prettier rules                       |
-| `npm run format:check` | Check formatting without editing                  |
-| `npm run check`        | Svelte diagnostics                                |
-| `npm test`             | Focused server/preview unit tests                 |
-| `npm run build`        | Node SSR production output                        |
-| `npm start`            | Run built server                                  |
-| `npm run test:e2e`     | Browser tests against a running production server |
-| `npm run validate`     | The same required checks as CI                    |
+| Command                | Purpose                                                                |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `npm ci`               | Install the committed lockfile                                         |
+| `npm run dev`          | Development server at port 5173                                        |
+| `npm run format`       | Apply shared Prettier rules                                            |
+| `npm run format:check` | Check formatting without editing                                       |
+| `npm run check`        | Svelte diagnostics                                                     |
+| `npm test`             | Focused server/preview unit tests                                      |
+| `npm run build`        | Node SSR production output                                             |
+| `npm start`            | Run built server                                                       |
+| `npm run test:e2e`     | Browser tests (automatically starts an unconfigured production server) |
+| `npm run validate`     | The same required checks as CI                                         |
 
 For local production browser QA in PowerShell:
 
@@ -52,7 +52,7 @@ $env:HOST='127.0.0.1'
 npm start
 ```
 
-In a second terminal, run `npx playwright install chromium` once and `npm run test:e2e`. Close/clear those environment variables before building for a different host. Test screenshots and build artifacts are ignored.
+Install Chromium once with `npx playwright install chromium`. After a build, `npm run test:e2e` starts and stops its own production server with Supabase disabled. To target the manually started server instead, set `E2E_BASE_URL=http://127.0.0.1:5180` before running the tests. Close/clear those environment variables before building for a different host. Test screenshots and build artifacts are ignored.
 
 ## Design and backend conventions
 

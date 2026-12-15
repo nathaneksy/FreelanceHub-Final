@@ -4,9 +4,9 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 
 export const backendStatus = Object.freeze({
-  database: "json_store",
-  authentication: "session_cookie",
-  writesEnabled: true,
+  database: "not_configured",
+  authentication: "not_configured",
+  writesEnabled: false,
 });
 
 export const backendUnavailableMessage =
@@ -512,7 +512,9 @@ export function createAccountAuth(cookies) {
     async signIn({ email, password }) {
       const store = readStore();
       const cleanEmail = email.toLowerCase();
-      const user = store.users.find((u) => u.email.toLowerCase() === cleanEmail);
+      const user = store.users.find(
+        (u) => u.email.toLowerCase() === cleanEmail,
+      );
       if (!user) return null;
       if (user.password && user.password !== password) return null;
 
@@ -590,7 +592,6 @@ export function createAccountAuth(cookies) {
   };
 }
 
-
 export const freelancerDirectory = {
   async listSelectable() {
     const store = readStore();
@@ -604,13 +605,13 @@ export const freelancerRequests = {
   async listForClient(clientUserId) {
     const store = readStore();
     const clientRecord = store.clients.find(
-      (c) => Number(c.user_id) === Number(clientUserId)
+      (c) => Number(c.user_id) === Number(clientUserId),
     );
     return store.requests
       .filter(
         (r) =>
           Number(r.client_user_id) === Number(clientUserId) ||
-          (clientRecord && Number(r.client_id) === Number(clientRecord.id))
+          (clientRecord && Number(r.client_id) === Number(clientRecord.id)),
       )
       .map((r) => ({
         id: String(r.id),
@@ -641,7 +642,7 @@ export const freelancerRequests = {
       .filter(
         (r) =>
           !r.developer_id ||
-          Number(r.developer_id) === Number(freelancerUserId)
+          Number(r.developer_id) === Number(freelancerUserId),
       )
       .map((r) => ({
         id: String(r.id),
@@ -655,7 +656,7 @@ export const freelancerRequests = {
     clientUserId,
     submissionId,
     brief,
-    { preferredFreelancer, wireframeImages = [] } = {}
+    { preferredFreelancer, wireframeImages = [] } = {},
   ) {
     const store = readStore();
     if (store.requests.some((r) => r.submission_id === submissionId)) {
@@ -663,7 +664,7 @@ export const freelancerRequests = {
     }
 
     const clientUser = store.users.find(
-      (u) => Number(u.id) === Number(clientUserId)
+      (u) => Number(u.id) === Number(clientUserId),
     );
     const clientRecord =
       store.clients.find((c) => Number(c.user_id) === Number(clientUserId)) ||
@@ -681,7 +682,7 @@ export const freelancerRequests = {
           type: file.type,
           dataUrl: `data:${file.type};base64,${buffer.toString("base64")}`,
         };
-      })
+      }),
     );
 
     const firstLine = (brief.purpose || "").split("\n")[0].trim();
@@ -723,7 +724,7 @@ export const freelancerRequests = {
     }
 
     const freelancer = store.users.find(
-      (u) => Number(u.id) === Number(freelancerUserId)
+      (u) => Number(u.id) === Number(freelancerUserId),
     );
     if (!freelancer) return false;
 
@@ -761,13 +762,13 @@ export const freelancerRequests = {
   async saveStyleGuideForClient(clientUserId, requestId, guide) {
     const store = readStore();
     const clientRecord = store.clients.find(
-      (c) => Number(c.user_id) === Number(clientUserId)
+      (c) => Number(c.user_id) === Number(clientUserId),
     );
     const req = store.requests.find(
       (r) =>
         String(r.id) === String(requestId) &&
         (Number(r.client_user_id) === Number(clientUserId) ||
-          (clientRecord && Number(r.client_id) === Number(clientRecord.id)))
+          (clientRecord && Number(r.client_id) === Number(clientRecord.id))),
     );
 
     if (!req || req.status !== "accepted") {

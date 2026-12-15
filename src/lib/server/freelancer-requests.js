@@ -6,6 +6,7 @@ import {
   requestFieldLimit,
   requestSubmittedUrl,
   requiredRequestFields,
+  requiredProjectFields,
   wireframeImageError,
   wireframeImageField,
 } from "../request-flow.js";
@@ -65,6 +66,18 @@ export async function submitFreelancerRequest(
   }
 
   const fields = await request.formData();
+  const values = Object.fromEntries(
+    [
+      "submissionId",
+      "projectName",
+      "preferredFreelancerId",
+      ...Object.keys(requestFieldLabels),
+    ].map((name) => [
+      name,
+      typeof fields.get(name) === "string" ? fields.get(name) : "",
+    ]),
+  );
+  const invalid = (status, data) => fail(status, { ...data, values });
   const submissionId = fields.get("submissionId");
   if (
     typeof submissionId !== "string" ||
@@ -72,7 +85,7 @@ export async function submitFreelancerRequest(
       submissionId,
     )
   ) {
-    return fail(400, {
+    return invalid(400, {
       error: "Reload the page and submit your request again.",
     });
   }
@@ -81,11 +94,11 @@ export async function submitFreelancerRequest(
   if (requireProjectName) {
     const name = fields.get("projectName");
     if (typeof name !== "string" || !name.trim()) {
-      return fail(400, { error: "Project name is required." });
+      return invalid(400, { error: "Project name is required." });
     }
     const projectName = name.trim();
     if (projectName.length > projectNameLimit) {
-      return fail(400, {
+      return invalid(400, {
         error: `Project name must be ${projectNameLimit} characters or fewer.`,
       });
     }
@@ -94,28 +107,66 @@ export async function submitFreelancerRequest(
   for (const [name, label] of Object.entries(requestFieldLabels)) {
     const value = fields.get(name) ?? "";
     if (typeof value !== "string" || value.length > requestFieldLimit) {
-      return fail(400, {
+      return invalid(400, {
         error: `${label} must be ${requestFieldLimit} characters or fewer.`,
       });
     }
     const text = value.trim();
-    if (!text && requiredRequestFields.includes(name)) {
-      return fail(400, { error: `${label} is required.` });
+    if (
+      !text &&
+      (requireProjectName
+        ? requiredProjectFields
+        : requiredRequestFields
+      ).includes(name)
+    ) {
+      return invalid(400, { error: `${label} is required.` });
     }
     brief[name] = text;
+  }
+
+  if (brief.referenceLinks) {
+    const links = brief.referenceLinks.split(/\s+/);
+    if (
+      links.length > 10 ||
+      links.some((link) => {
+        try {
+          const url = new URL(link);
+          return (
+            !["http:", "https:"].includes(url.protocol) ||
+            Boolean(url.username || url.password)
+          );
+        } catch {
+          return true;
+        }
+      })
+    ) {
+      return invalid(400, {
+        error:
+          "Enter up to 10 valid HTTP or HTTPS reference links, separated by spaces or new lines.",
+      });
+    }
+  }
+
+  // The database limits the full JSON brief to 20,000 characters. Leave room
+  // for JSONB spacing and field names rather than returning a save error.
+  if (JSON.stringify(brief).length > 18000) {
+    return invalid(400, {
+      error:
+        "Your combined project brief is too long. Shorten a few sections and try again.",
+    });
   }
 
   const images = fields
     .getAll(wireframeImageField)
     .filter((image) => !(image instanceof File && !image.name && !image.size));
   if (images.some((image) => !(image instanceof File))) {
-    return fail(400, { error: "Attach wireframes as image files." });
+    return invalid(400, { error: "Attach wireframes as image files." });
   }
   const imageError = wireframeImageError(images);
-  if (imageError) return fail(400, { error: imageError });
+  if (imageError) return invalid(400, { error: imageError });
   for (const image of images) {
     if (!(await matchesImageType(image))) {
-      return fail(400, {
+      return invalid(400, {
         error: "A wireframe image does not match its file type.",
       });
     }
@@ -123,7 +174,7 @@ export async function submitFreelancerRequest(
 
   const preferredId = fields.get("preferredFreelancerId") ?? "";
   if (typeof preferredId !== "string" || preferredId.length > 100) {
-    return fail(400, {
+    return invalid(400, {
       error: "Choose a registered freelancer from the list.",
     });
   }
@@ -133,7 +184,7 @@ export async function submitFreelancerRequest(
       const options = await selectableFreelancers(locals.freelancerDirectory);
       preferredFreelancer = options.find(({ id }) => id === preferredId);
       if (!preferredFreelancer) {
-        return fail(400, {
+        return invalid(400, {
           error:
             "That freelancer is no longer available. Choose another freelancer or leave the choice open.",
         });
@@ -146,7 +197,7 @@ export async function submitFreelancerRequest(
       { preferredFreelancer, wireframeImages: images },
     );
   } catch {
-    return fail(503, {
+    return invalid(503, {
       error: "Your request could not be saved. Please try again.",
     });
   }

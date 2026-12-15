@@ -7,8 +7,7 @@ export function load({ url }) {
   if (url.searchParams.has("project") && !data.project)
     error(404, "Project unavailable");
   return data;
-    
-  }
+}
 function backendUnavailable() {
   const result = unavailableAction();
   return fail(result.status, result.data);

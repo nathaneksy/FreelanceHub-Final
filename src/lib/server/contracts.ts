@@ -64,7 +64,7 @@ export interface FreelancerRequestRepository {
       status?: FreelancerRequestStatus;
       preferredFreelancer?: FreelancerOption | null;
       acceptedFreelancer?: FreelancerOption | null;
-      wireframeImages?: { id: string; name: string; url: string }[];
+      wireframeImages?: { id: string; name: string; url: string | null }[];
       styleGuide?: RequestStyleGuide | null;
     }[]
   >;

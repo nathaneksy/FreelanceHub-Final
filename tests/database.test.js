@@ -26,6 +26,10 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
   grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;`);
     for (const f of readdirSync("supabase/migrations").sort())
       await db.exec(readFileSync("supabase/migrations/" + f, "utf8"));
+    const readiness = (
+      await db.query(readFileSync("supabase/verify-proposals.sql", "utf8"))
+    ).rows[0];
+    assert.ok(Object.values(readiness).every((ready) => ready === true));
     for (let i = 0; i < 4; i++)
       await db.query("insert into auth.users values($1,$2,$3)", [
         ids[i],
@@ -152,6 +156,10 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
           {
             purpose: "Website",
             audience: "Clients",
+            scope: "Booking form and customer portal",
+            budgetRange: "USD 2,000–3,000",
+            timeline: "Six weeks",
+            referenceLinks: "https://example.com/reference",
             projectName: "  Client Portal  ",
             personas: "Returning customers",
             sitemap: "Home, Bookings",
@@ -229,6 +237,10 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
           brief: {
             purpose: "Website",
             audience: "Clients",
+            scope: "Booking form and customer portal",
+            budgetRange: "USD 2,000–3,000",
+            timeline: "Six weeks",
+            referenceLinks: "https://example.com/reference",
             personas: "Returning customers",
             sitemap: "Home, Bookings",
             wireframes: "Show availability first",
@@ -237,6 +249,26 @@ test("PostgreSQL migrations enforce roles, workspace isolation, internal work, r
         },
       ],
     );
+    // Returning to the client's verified identity sees the persisted brief;
+    // another client session cannot read it.
+    await as(stranger);
+    assert.equal(
+      (
+        await db.query("select * from public.freelancer_requests where id=$1", [
+          request,
+        ])
+      ).rows.length,
+      0,
+    );
+    await as(client);
+    const persisted = (
+      await db.query(
+        "select brief,status from public.freelancer_requests where id=$1",
+        [request],
+      )
+    ).rows[0];
+    assert.equal(persisted.brief.scope, "Booking form and customer portal");
+    assert.equal(persisted.status, "pending");
     await as(other);
     assert.equal(
       (await db.query("select * from public.freelancer_proposals()")).rows

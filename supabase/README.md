@@ -13,6 +13,12 @@ In the project's SQL Editor, run each committed file once, in order:
 1. `migrations/202612090001_freelancehub.sql`
 2. `migrations/202612090002_message_feed.sql`
 3. `migrations/202612090003_project_insert_visibility.sql`
+4. `migrations/202612110001_request_project_name.sql`
+5. `migrations/202612110002_freelancer_proposals.sql`
+6. `migrations/202612110003_lock_project_details.sql`
+7. `migrations/202612160001_project_brief_fields.sql`
+
+For the existing hosted project, apply **only pending incremental migrations**, in this order, using the same workflow that recorded the earlier migrations. See [Card 5 and proposal review verification](../docs/CARD5_PROJECT_BRIEFS.md) for the missing-RPC repair and test procedure. The new brief fields are stored in the existing JSON brief; the last migration extends only the authenticated proposal RPC's explicit field allowlist.
 
 These files create the schema, constraints, indexes, RLS policies, invitation/request RPCs, profile trigger, and private `wireframes` bucket. They target a fresh project and deliberately do not drop existing tables or use a destructive reset. If a project already contains a schema/users, stop and review an incremental migration/backfill instead. Existing Auth users created before the profile trigger need a controlled profile backfill.
 
@@ -58,7 +64,7 @@ If port 5173 is occupied by another project, use `npm run dev -- --port 5174 --s
 - For each test account, use **Forgot Password** on the sign-in page. Open the reset email in the same browser profile, set a new password, and verify that the new password works after signing out. Recovery uses the same allowlisted `/auth/callback` URL and Supabase email delivery as registration.
 - As client, submit a request with up to two valid wireframe images. Refresh/retry the same submission without creating duplicate requests. Uploaded objects are private; authenticated access creates short-lived signed links.
 - As the selected/eligible freelancer, accept a request. A second claim must fail. Acceptance creates a linked client and project atomically. Unpublished requests remain unavailable until their uploads finish.
-- Client saves a style guide only after acceptance. Another client cannot view or edit it. The freelancer request listing returns brief summaries, not every pending client's entire submission.
+- Client saves a style guide only after acceptance. Another client cannot view or edit it. Eligible freelancers can review the complete allowed brief and private wireframes before accepting. Other freelancers cannot see a specifically addressed proposal. A database missing the proposal RPC displays summaries and an update notice.
 - Open `/projects` from the team's `/workspace`. Freelancer creates/edits/archives clients and projects, updates progress, creates/edits/completes/deletes tasks, and posts/edits messages. Deletion requires confirmation.
 - The linked client sees only assigned projects and visible tasks; direct API reads must not expose internal work. Try another freelancer/client account and forged IDs, not merely hidden UI buttons.
 - For an unlinked client record, generate an invitation from Clients. Share the one-time code privately. A signed-in Client with the matching email pastes it in Profile settings. Expiry is seven days; regenerating invalidates previous outstanding codes.

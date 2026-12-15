@@ -9,7 +9,7 @@ Status: implemented baseline from merged main, documented for team review on Dec
 | Database and authentication provider  | Supabase PostgreSQL, Auth, private Storage; request-scoped publishable-key client               | Use the shared development project and privately supplied settings                                         |
 | Routes, roles, developer accounts     | Route matrix below; common account guards; database profiles and RLS                            | Review public Freelancer signup versus Card 3's earlier invitation/approval wording                        |
 | Request fields, assignments, statuses | Field and transition contracts below; atomic acceptance RPC                                     | Confirm that pending/accepted is the intended MVP; rejection/cancellation/reassignment are not implemented |
-| Storage and migrations                | Three ordered SQL migrations in `supabase/migrations`; PGlite policy tests                      | Track which migrations are applied on the hosted project; never rerun initial creation there               |
+| Storage and migrations                | Ordered incremental SQL migrations in `supabase/migrations`; PGlite policy tests                | Track which migrations are applied on the hosted project; never rerun initial creation there               |
 | Auth and server sessions              | `hooks.server.js` → `session.js`; verified Auth identity plus profile; PKCE callback and logout | Run hosted email, token refresh and multi-user acceptance with controlled test accounts                    |
 | Shared access checks                  | `access.js`, request-bound providers, project guards, database RLS and protected RPCs           | Review policy tests with the role/route contract                                                           |
 | Setup and teammate connectivity       | `supabase/README.md`, `npm run backend:check`, validation record                                | Each teammate runs the read-only check and reports success or sanitized failures                           |
@@ -30,7 +30,7 @@ Registration currently offers Client or Freelancer. The server selects an explic
 | `/register`, `/login`           | Account forms when configured                           | Redirect signed-in user to safe destination                       | Redirect signed-in user to workspace                          |
 | `/auth/callback`                | Exchanges valid confirmation code and verifies identity | Only safe stored return destination                               | Workspace                                                     |
 | `/logout` POST                  | Redirect to login                                       | Signs out provider session                                        | Signs out provider session                                    |
-| `/workspace`                    | Redirect to login                                       | Own requests and accepted style guides                            | Eligible pending summaries and accepted requests              |
+| `/workspace`                    | Redirect to login                                       | Own requests and accepted style guides                            | Eligible pending briefs and accepted requests                 |
 | `/workspace` accept action      | Redirect to login                                       | 403                                                               | Atomic claim of eligible pending request                      |
 | `/workspace` style-guide action | Redirect to login                                       | Update own accepted request                                       | 403                                                           |
 | `/projects`                     | Redirect to login                                       | Linked projects, visible tasks, participant messages, own profile | Own clients/projects/tasks, participant messages, own profile |
@@ -50,12 +50,14 @@ IDs are UUID strings. `submissionId` is a browser-generated UUID v4 used with th
 | `wireframeImages`                   | Up to two PNG/JPEG/WebP files, each 1–768,000 bytes; server checks MIME and file signature                                                    |
 | Style guide                         | `branding`, `typography`, `colors`, `elements`: optional strings up to 3,000 characters each; editable by owning client only after acceptance |
 
-Keep private images under the client's submission path. Uploads precede publication (`ready=true`); failed uploads leave an unpublished request for retry. Downloads use short-lived signed URLs. Uploaded image content, private briefs and style guides are not part of the public freelancer directory or pending summaries.
+Keep private images under the client's submission path. Uploads precede publication (`ready=true`); failed uploads leave an unpublished request for retry. Downloads use short-lived signed URLs. Uploaded image content, private briefs and style guides are not part of the public freelancer directory. Eligible authenticated freelancers receive the allowlisted brief and signed wireframe previews through the proposal RPC; style guides stay outside that RPC.
+
+The dashboard additionally requires `projectName` (1–200 characters), `scope`, `budgetRange`, and `timeline` (1–3,000 each). The existing public request form retains its required purpose/audience fields for compatibility. `referenceLinks` is optional: up to 10 HTTP(S) URLs without embedded credentials, separated by whitespace, up to 3,000 characters total. Combined serialized briefs are capped at 18,000 characters to stay within the database's JSONB limit. Budget and timeline are descriptive text, allowing an explicit request for an estimate or a flexible deadline. Existing stored briefs remain readable without the new fields.
 
 ## Assignment and state transitions
 
 1. A verified client submits a brief. The server creates a `pending`, unpublished request and stages attachments. The request becomes available after publication.
-2. If a preferred freelancer is selected, only that freelancer may accept. Otherwise any authenticated Freelancer may accept. Only purpose/audience summaries are exposed to eligible unassigned freelancers.
+2. If a preferred freelancer is selected, only that freelancer may accept. Otherwise any authenticated Freelancer may accept. The proposal RPC exposes the allowed brief fields, client name, and signed wireframe previews to eligible freelancers before acceptance. Other clients and ineligible freelancers remain excluded.
 3. The acceptance RPC atomically changes `pending` to `accepted`, records the accepting freelancer, links/creates the client record in that workspace, and creates the corresponding project. A duplicate/losing claim returns false, surfaced as HTTP 409. Clients cannot assign the accepting freelancer through a direct update.
 4. The client can then save the style guide; the assigned freelancer can access the request and attachments. Other clients/workspaces remain isolated.
 5. Project statuses are `Planning`, `In progress`, `In review`, and `Completed`. Owners select a status and integer progress from 0 to 100. These are project fields, distinct from request status. Archiving preserves history; task deletion requires explicit confirmation.
@@ -71,6 +73,10 @@ Rejection, cancellation, administrator assignment, reassignment, and developer a
 - Migration `202612090001`: initial schema, grants, RLS, RPCs, triggers and private bucket.
 - Migration `202612090002`: participant-only message feed with sender names.
 - Migration `202612090003`: project INSERT/RETURNING visibility fix.
+- Migration `202612110001`: preserve the client's project name during acceptance.
+- Migration `202612110002`: eligible freelancer proposal details and wireframe access.
+- Migration `202612110003`: lock accepted project identity fields.
+- Migration `202612160001`: include scope, budget, timeline, and reference links in proposal details; reload the PostgREST schema cache.
 
 Existing shared databases must use incremental migrations. The application does not run migrations at startup or reset a database. New schema changes must include policy and compatibility tests. See [setup](../supabase/README.md) and [validation evidence](../supabase/VALIDATION.md).
 

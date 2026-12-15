@@ -29,6 +29,10 @@
 
 <WorkspaceLayout name={data.userName} owner={!isClient} view="requests">
   <h1>Proposals</h1>
+  {#if data.submitted}<p role="status">
+      Your project request was submitted. You can reopen the brief below and
+      track its status here.
+    </p>{/if}
   {#if form?.error && !form.styleGuideRequestId}
     <p class="alert" role="alert">{form.error}</p>
   {/if}
@@ -53,7 +57,11 @@
     {#if form?.acceptedRequestId}
       <p role="status">Proposal accepted.</p>
     {/if}
-    {#if data.requests?.length}
+    {#if data.requestLoadError}
+      <p class="alert" role="alert">
+        {data.requestLoadError} <a href="/workspace">Retry</a>
+      </p>
+    {:else if data.requests?.length}
       {#each data.requests as request (request.id)}
         {#snippet proposalActions()}
           {#if isClient}

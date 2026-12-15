@@ -45,7 +45,14 @@
   {#if owner}<a
       class="button"
       href={page.url.pathname + "?view=projects#new-project"}>＋ New project</a
-    >{/if}
+    >{:else if !data.isPreview}
+    <div class="account-links">
+      <a class="button" href="/projects?view=projects#freelancer-request"
+        >New project request</a
+      >
+      <a href="/workspace#requests">View your requests and status</a>
+    </div>
+  {/if}
 </div>
 {#if view === "overview"}<div class="stats">
     <section>
@@ -146,6 +153,7 @@
   <FreelancerRequest
     dashboard
     signedIn={true}
+    accountId={u.id}
     submissionId={requestForm.submissionId}
     freelancers={requestForm.freelancers}
     result={form}

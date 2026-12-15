@@ -197,12 +197,10 @@ export function requestProvider(client, user) {
               : null,
             wireframeImages: await Promise.all(
               r.wireframes.map(async (f) => {
-                const signed = await result(
-                  client.storage
-                    .from("wireframes")
-                    .createSignedUrl(f.object_path, 60),
-                );
-                return { id: f.id, name: f.name, url: signed.signedUrl };
+                const { data } = await client.storage
+                  .from("wireframes")
+                  .createSignedUrl(f.object_path, 60);
+                return { id: f.id, name: f.name, url: data?.signedUrl ?? null };
               }),
             ),
           })),

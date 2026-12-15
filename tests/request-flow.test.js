@@ -204,7 +204,14 @@ test("a validated request is saved under the verified client and appears in thei
   );
 
   const projectRequestPath = "/projects?/request&view=projects";
-  const dashboardFields = { ...fields, submissionId: randomUUID() };
+  const dashboardFields = {
+    ...fields,
+    submissionId: randomUUID(),
+    scope: "Bookings and client portal",
+    budgetRange: "USD 2,000–3,000",
+    timeline: "Within six weeks",
+    referenceLinks: "https://example.com/reference",
+  };
   for (const [projectName, error] of [
     ["   ", "Project name is required."],
     ["x".repeat(201), "Project name must be 200 characters or fewer."],

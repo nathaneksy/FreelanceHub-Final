@@ -151,6 +151,10 @@ test("only an eligible freelancer can accept and only the client can save the gu
       brief: {
         purpose: "Build a portfolio",
         audience: "Local employers",
+        scope: "",
+        budgetRange: "",
+        timeline: "",
+        referenceLinks: "",
         personas: "",
         sitemap: "",
         wireframes: "",
@@ -185,4 +189,23 @@ test("only an eligible freelancer can accept and only the client can save the gu
     colors: "Navy and cream",
     elements: "",
   });
+});
+
+test("proposal outages return a retryable state instead of an unhandled 500", async () => {
+  for (const role of ["client", "freelancer"]) {
+    const unavailable = async () => {
+      throw new Error("Connection failed");
+    };
+    const result = await load({
+      locals: {
+        user: { id: "u", name: "Test", role },
+        freelancerRequests: {
+          listForClient: unavailable,
+          listForFreelancer: unavailable,
+        },
+      },
+    });
+    assert.match(result.requestLoadError, /try again/i);
+    assert.equal(result.requests, undefined);
+  }
 });

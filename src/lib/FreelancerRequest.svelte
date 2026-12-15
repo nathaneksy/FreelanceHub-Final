@@ -1,6 +1,6 @@
 <script>
   import { enhance } from "$app/forms";
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import {
     projectNameLimit,
     requestAccountUrl,
@@ -8,6 +8,7 @@
     requestFieldLimit,
     requestSubmittedUrl,
     requiredRequestFields,
+    requiredProjectFields,
     wireframeImageError,
     wireframeImageField,
     wireframeImageLimit,
@@ -22,11 +23,12 @@
     result,
     action = "?/request",
     dashboard = false,
+    accountId = "",
   } = $props();
 
   const draftKey = $derived(
     dashboard
-      ? "freelancehub:project-request"
+      ? `freelancehub:project-request:${accountId}`
       : "freelancehub:freelancer-request",
   );
   const freelancerOptions = $derived(
@@ -36,11 +38,34 @@
         )
       : freelancers,
   );
-  const fields = [
+  const requiredFields = $derived(
+    dashboard ? requiredProjectFields : requiredRequestFields,
+  );
+  const fields = $derived([
     {
       name: "purpose",
       hint: "What should the site accomplish? How will you know it succeeded?",
     },
+    ...(dashboard
+      ? [
+          {
+            name: "scope",
+            hint: "Describe what is included and the features you must have.",
+          },
+          {
+            name: "budgetRange",
+            hint: "Include a currency and range, or say if you need an estimate.",
+          },
+          {
+            name: "timeline",
+            hint: "When should work start and finish? Include any fixed deadlines.",
+          },
+          {
+            name: "referenceLinks",
+            hint: "Optional: up to 10 HTTP or HTTPS links, one per line.",
+          },
+        ]
+      : []),
     {
       name: "audience",
       hint: "Who is the site for, and what do they need from it?",
@@ -53,12 +78,14 @@
       name: "sitemap",
       hint: "List the main pages or share a link to a site map.",
     },
-  ];
+  ]);
 
-  let draft = $state({});
-  let draftId = $state("");
+  let draft = $state(untrack(() => ({ ...result?.values })));
+  let draftId = $state(untrack(() => result?.values?.submissionId || ""));
   let notesOpen = $state(false);
-  let preferredFreelancerId = $state("");
+  let preferredFreelancerId = $state(
+    untrack(() => result?.values?.preferredFreelancerId || ""),
+  );
   let imageInput = $state();
   let images = $state([]);
   let imageError = $state("");
@@ -69,6 +96,10 @@
   let promptHeading = $state();
 
   onMount(() => {
+    if (result?.values) {
+      notesOpen = Boolean(draft.wireframes);
+      return;
+    }
     try {
       const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? "{}");
       for (const name of Object.keys(requestFieldLabels)) {
@@ -194,7 +225,7 @@
   <p class="request-description">
     Describe your website so a freelancer can understand what you need.
     {dashboard
-      ? "Project name, purpose, and audience are required."
+      ? "Fields marked required must be completed."
       : "Only purpose and audience are required."}
   </p>
   {#if restored && signedIn}
@@ -214,7 +245,7 @@
     <div class="request-fields">
       {#if dashboard}
         <div class="request-field">
-          <label for="brief-project-name">Project name</label>
+          <label for="brief-project-name">Project name (required)</label>
           <input
             id="brief-project-name"
             name="projectName"
@@ -228,15 +259,19 @@
       {/if}
       {#each fields as { name, hint } (name)}
         <div class="request-field">
-          <label for={"brief-" + name}>{requestFieldLabels[name]}</label>
+          <label for={"brief-" + name}
+            >{requestFieldLabels[name]}{requiredFields.includes(name)
+              ? " (required)"
+              : " (optional)"}</label
+          >
           <p id={"brief-hint-" + name}>{hint}</p>
           <textarea
             id={"brief-" + name}
             {name}
             aria-describedby={"brief-hint-" + name}
-            rows={requiredRequestFields.includes(name) ? 3 : 2}
+            rows={requiredFields.includes(name) ? 3 : 2}
             maxlength={requestFieldLimit}
-            required={requiredRequestFields.includes(name)}
+            required={requiredFields.includes(name)}
             bind:value={draft[name]}
           ></textarea>
         </div>
@@ -354,6 +389,10 @@
     {/if}
     {#if result?.error}
       <p class="alert" role="alert">{result.error}</p>
+      <p>
+        If you attached wireframes, check that they are still selected before
+        retrying.
+      </p>
     {/if}
   </form>
 </section>

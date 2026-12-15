@@ -1,6 +1,6 @@
 export const dashboardUrl = "/projects";
 export const requestDraftUrl = "/#freelancer-request";
-export const requestSubmittedUrl = "/workspace#requests";
+export const requestSubmittedUrl = "/workspace?submitted=1#requests";
 export const requestFieldLimit = 3000;
 export const projectNameLimit = 200;
 export const wireframeImageLimit = 2;
@@ -23,11 +23,23 @@ export function wireframeImageError(images) {
 
 export const requestFieldLabels = {
   purpose: "Statement of purpose and goals",
+  scope: "Scope and must-have features",
+  budgetRange: "Budget range",
+  timeline: "Desired timeline",
+  referenceLinks: "Reference links",
   audience: "Target audience",
   personas: "Personas and scenarios",
   sitemap: "Site map",
   wireframes: "Wireframe notes",
 };
+
+export const requiredProjectFields = [
+  "purpose",
+  "scope",
+  "budgetRange",
+  "timeline",
+  "audience",
+];
 
 export const requiredRequestFields = ["purpose", "audience"];
 

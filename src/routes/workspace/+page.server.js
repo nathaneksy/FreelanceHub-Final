@@ -17,66 +17,76 @@ function validRequestId(id) {
   return typeof id === "string" && id.length <= 100 && Boolean(id.trim());
 }
 
-export async function load({ locals }) {
+export async function load({ locals, url }) {
   const { role, name: userName } = requireAccount(locals);
 
-  if (role === "client" && locals.freelancerRequests) {
-    const requests = await locals.freelancerRequests.listForClient(
-      locals.user.id,
-    );
-    return {
-      role,
-      userName,
-      requests: requests.map((item) => {
-        const accepted = item.status === "accepted";
-        const name = item.brief?.projectName;
-        return {
-          id: item.id,
-          projectName:
-            (typeof name === "string" && name.trim()) || item.brief?.purpose,
-          clientName: userName,
-          brief: displayFields(requestFieldLabels, item.brief),
-          status: accepted ? "accepted" : "pending",
-          preferredFreelancerName: item.preferredFreelancer?.name,
-          wireframeImages: item.wireframeImages,
-          ...(accepted && {
-            acceptedFreelancer: item.acceptedFreelancer,
-            styleGuide: displayFields(styleGuideFieldLabels, item.styleGuide),
-          }),
-        };
-      }),
-    };
-  }
-
-  if (role === "freelancer" && locals.freelancerRequests?.listForFreelancer) {
-    const { requests, detailsAvailable } =
-      await locals.freelancerRequests.listForFreelancer(locals.user.id);
-    return {
-      role,
-      userName,
-      detailsAvailable,
-      requests: requests.map(
-        ({
-          id,
-          status,
-          projectName,
-          clientName,
-          preferredFreelancerName,
-          brief,
-          wireframeImages,
-        }) => ({
-          id,
-          status,
-          projectName,
-          clientName,
-          preferredFreelancerName,
-          brief: displayFields(requestFieldLabels, brief),
-          wireframeImages,
+  try {
+    if (role === "client" && locals.freelancerRequests) {
+      const requests = await locals.freelancerRequests.listForClient(
+        locals.user.id,
+      );
+      return {
+        role,
+        userName,
+        ...(url?.searchParams.get("submitted") === "1"
+          ? { submitted: true }
+          : {}),
+        requests: requests.map((item) => {
+          const accepted = item.status === "accepted";
+          const name = item.brief?.projectName;
+          return {
+            id: item.id,
+            projectName:
+              (typeof name === "string" && name.trim()) || item.brief?.purpose,
+            clientName: userName,
+            brief: displayFields(requestFieldLabels, item.brief),
+            status: accepted ? "accepted" : "pending",
+            preferredFreelancerName: item.preferredFreelancer?.name,
+            wireframeImages: item.wireframeImages,
+            ...(accepted && {
+              acceptedFreelancer: item.acceptedFreelancer,
+              styleGuide: displayFields(styleGuideFieldLabels, item.styleGuide),
+            }),
+          };
         }),
-      ),
+      };
+    }
+
+    if (role === "freelancer" && locals.freelancerRequests?.listForFreelancer) {
+      const { requests, detailsAvailable } =
+        await locals.freelancerRequests.listForFreelancer(locals.user.id);
+      return {
+        role,
+        userName,
+        detailsAvailable,
+        requests: requests.map(
+          ({
+            id,
+            status,
+            projectName,
+            clientName,
+            preferredFreelancerName,
+            brief,
+            wireframeImages,
+          }) => ({
+            id,
+            status,
+            projectName,
+            clientName,
+            preferredFreelancerName,
+            brief: displayFields(requestFieldLabels, brief),
+            wireframeImages,
+          }),
+        ),
+      };
+    }
+  } catch {
+    return {
+      role,
+      userName,
+      requestLoadError: "Proposals could not be loaded. Please try again.",
     };
   }
-
   return { role, userName };
 }
 
