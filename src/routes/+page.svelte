@@ -43,9 +43,15 @@
         >
       </div>
     </div>
-    <form method="GET" action="/login">
-      <button class="text-button">Accounts ↗</button>
-    </form>
+    {#if data.isPreview}
+      <form method="GET" action="/login">
+        <button class="text-button">Accounts ↗</button>
+      </form>
+    {:else}
+      <form method="POST" action="?/logout">
+        <button type="submit" class="text-button">Sign out</button>
+      </form>
+    {/if}
   </aside>
   <div class="main">
     <header>
@@ -63,14 +69,18 @@
     </header>
     <main class="content">
       <section class="preview-notice" aria-label="Read-only preview">
-        <strong>Read-only team preview</strong>
-        <p>
-          Fictional sample data. Accounts and saving are unavailable until the
-          backend is connected.
-        </p>
-        <a href={owner ? "/?role=client" : "/"}
-          >{owner ? "Preview as client" : "Preview as freelancer"}</a
-        >
+        {#if data.isPreview}
+        <section class="preview-notice" aria-label="Read-only preview">
+          <strong>Read-only team preview</strong>
+          <p>
+            Fictional sample data. Accounts and saving are unavailable until the
+            backend is connected.
+          </p>
+          <a href={owner ? "/?role=client" : "/"}
+            >{owner ? "Preview as client" : "Preview as freelancer"}</a
+          >
+        </section>
+        {/if}
       </section>
       {#if form?.error}<p role="alert" class="alert">{form.error}</p>{/if}
       {#if p}<ProjectDetails

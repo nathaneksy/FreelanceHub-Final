@@ -1,6 +1,5 @@
-// src/routes/+page.server.js
 import { error, fail, redirect } from "@sveltejs/kit";
-import { loadWorkspace, handleMutation } from "../lib/server/backend.js";
+import { handleMutation, loadWorkspace } from "../lib/server/backend.js";
 
 export function load({ url, locals }) {
   const data = loadWorkspace(url.searchParams, locals.user);
@@ -14,13 +13,14 @@ export const actions = {
   mutate: async ({ request, locals }) => {
     const formData = await request.formData();
     const result = handleMutation(formData, locals.user);
-    if (result.status >= 400) {
+    if (result.status !== 200) {
       return fail(result.status, result.data);
     }
-    return result.data;
+    return { success: true };
   },
-  logout: ({ cookies }) => {
-    cookies.delete("fh_session", { path: "/" });
+
+  logout: async ({ locals }) => {
+    await locals.accountAuth?.signOut();
     redirect(303, "/login");
   },
 };
